@@ -5,9 +5,11 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { TransactionListItem } from '@/components/transaction/TransactionListItem';
 import { Card } from '@/components/ui/card';
+import { ProgressBar } from '@/components/ui/progress-bar';
 import { Screen } from '@/components/ui/screen';
 import { StatTile } from '@/components/ui/stat-tile';
 import { BottomTabInset, Spacing } from '@/constants/theme';
+import { useBudgets } from '@/features/budget/useBudgets';
 import { useCategories } from '@/features/category/useCategories';
 import { summariseTransactions } from '@/features/transaction/summariseTransactions';
 import { useTransactions } from '@/features/transaction/useTransactions';
@@ -15,6 +17,7 @@ import { useWallets } from '@/features/wallet/useWallets';
 import { useTheme } from '@/hooks/use-theme';
 import { formatCurrency } from '@/lib/formatCurrency';
 import { greetingForHour } from '@/lib/greeting';
+import { monthKey } from '@/lib/month';
 import type { Transaction } from '@/features/transaction/transactionRepository';
 
 /** How many transactions the dashboard previews before linking to full history. */
@@ -26,8 +29,13 @@ export default function HomeScreen() {
   const { transactions, loading } = useTransactions();
   const { categories } = useCategories();
 
+  const { totalBudget, totalSpent, totalRemaining } = useBudgets(monthKey(new Date()));
+
   const summary = useMemo(() => summariseTransactions(transactions, new Date()), [transactions]);
   const recent = transactions.slice(0, RECENT_LIMIT);
+
+  const budgetPercent = totalBudget === 0 ? 0 : Math.round((totalSpent / totalBudget) * 100);
+  const budgetTone = budgetPercent > 100 ? 'over' : budgetPercent >= 80 ? 'warning' : 'safe';
 
   const categoryById = useMemo(
     () => new Map(categories.map((category) => [category.id, category])),
@@ -74,6 +82,41 @@ export default function HomeScreen() {
             tone={summary.net >= 0 ? 'income' : 'expense'}
           />
         </View>
+
+        <Pressable
+          testID="home-budget-card"
+          accessibilityRole="button"
+          onPress={() => router.push('/budget/index')}>
+          <Card style={styles.budgetCard}>
+            <View style={styles.budgetHeader}>
+              <Text style={[styles.sectionTitle, { color: theme.text }]}>Budget bulan ini</Text>
+              <Ionicons name="chevron-forward" size={16} color={theme.textSecondary} />
+            </View>
+            {totalBudget === 0 ? (
+              <Text style={[styles.emptyBody, { color: theme.textSecondary }]}>
+                Belum ada budget. Tetapkan limit per kategori.
+              </Text>
+            ) : (
+              <>
+                <ProgressBar percent={budgetPercent} tone={budgetTone} />
+                <View style={styles.budgetFooter}>
+                  <Text style={[styles.budgetMeta, { color: theme.textSecondary }]}>
+                    {formatCurrency(totalSpent)} dari {formatCurrency(totalBudget)}
+                  </Text>
+                  <Text
+                    style={[
+                      styles.budgetMeta,
+                      { color: totalRemaining < 0 ? theme.expense : theme.textSecondary },
+                    ]}>
+                    {totalRemaining < 0
+                      ? `Lewat ${formatCurrency(Math.abs(totalRemaining))}`
+                      : `Sisa ${formatCurrency(totalRemaining)}`}
+                  </Text>
+                </View>
+              </>
+            )}
+          </Card>
+        </Pressable>
 
         <View style={styles.sectionHeader}>
           <Text style={[styles.sectionTitle, { color: theme.text }]}>Transaksi Terakhir</Text>
@@ -128,6 +171,10 @@ const styles = StyleSheet.create({
   balanceLabel: { color: '#FFFFFFCC', fontSize: 13, fontWeight: '500' },
   balanceAmount: { color: '#FFFFFF', fontSize: 30, fontWeight: '700', letterSpacing: -0.8 },
   statRow: { flexDirection: 'row', gap: Spacing.two },
+  budgetCard: { gap: Spacing.two },
+  budgetHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  budgetFooter: { flexDirection: 'row', justifyContent: 'space-between' },
+  budgetMeta: { fontSize: 12, fontWeight: '500' },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   sectionTitle: { fontSize: 16, fontWeight: '700' },
   seeAll: { flexDirection: 'row', alignItems: 'center', gap: 2 },

@@ -69,6 +69,7 @@ export default function AppTabs() {
       {/* Reached from Settings, not tabs of their own. */}
       <Tabs.Screen name="category" options={{ href: null }} />
       <Tabs.Screen name="transaction" options={{ href: null }} />
+      <Tabs.Screen name="budget" options={{ href: null }} />
     </Tabs>
   );
 }

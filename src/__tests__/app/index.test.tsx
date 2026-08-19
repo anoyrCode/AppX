@@ -43,6 +43,10 @@ jest.mock('@/features/transaction/useTransactions', () => ({
   }),
 }));
 
+jest.mock('@/features/budget/useBudgets', () => ({
+  useBudgets: () => ({ totalBudget: 600000, totalSpent: 300000, totalRemaining: 300000 }),
+}));
+
 jest.mock('@/features/category/useCategories', () => ({
   useCategories: () => ({
     categories: [
@@ -88,5 +92,13 @@ describe('Home dashboard', () => {
     await fireEvent.press(getByTestId('home-see-all-transactions'));
 
     expect(mockPush).toHaveBeenCalledWith('/transaction/index');
+  });
+
+  it('opens the budget screen from the summary card', async () => {
+    const { getByTestId } = await render(<HomeScreen />);
+
+    await fireEvent.press(getByTestId('home-budget-card'));
+
+    expect(mockPush).toHaveBeenCalledWith('/budget/index');
   });
 });
