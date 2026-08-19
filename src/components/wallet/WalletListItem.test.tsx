@@ -24,7 +24,7 @@ describe('WalletListItem', () => {
     const onPress = jest.fn();
     const { getByTestId } = await render(<WalletListItem wallet={sampleWallet} onPress={onPress} />);
 
-    fireEvent.press(getByTestId('wallet-item-w1'));
+    await fireEvent.press(getByTestId('wallet-item-w1'));
 
     expect(onPress).toHaveBeenCalledWith(sampleWallet);
   });
