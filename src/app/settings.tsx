@@ -16,27 +16,47 @@ export default function SettingsScreen() {
     <Screen>
       <ScreenHeader title="Settings" subtitle="Preferensi aplikasi" />
 
-      <Pressable
-        testID="settings-category-link"
-        accessibilityRole="button"
-        onPress={() => router.push('/category/index')}
-        style={({ pressed }) => pressed && styles.pressed}>
-        <Card style={styles.row}>
-          <IconBadge name="pricetags-outline" />
-          <View style={styles.rowText}>
-            <Text style={[styles.rowTitle, { color: theme.text }]}>Kategori</Text>
-            <Text style={[styles.rowSubtitle, { color: theme.textSecondary }]}>
-              Atur kategori pemasukan dan pengeluaran
-            </Text>
-          </View>
-          <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
-        </Card>
-      </Pressable>
+      <View style={styles.menu}>
+        <Pressable
+          testID="settings-transaction-link"
+          accessibilityRole="button"
+          onPress={() => router.push('/transaction/index')}
+          style={({ pressed }) => pressed && styles.pressed}>
+          <Card style={styles.row}>
+            <IconBadge name="receipt-outline" />
+            <View style={styles.rowText}>
+              <Text style={[styles.rowTitle, { color: theme.text }]}>Riwayat Transaksi</Text>
+              <Text style={[styles.rowSubtitle, { color: theme.textSecondary }]}>
+                Lihat, ubah, atau hapus catatan transaksi
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
+          </Card>
+        </Pressable>
+
+        <Pressable
+          testID="settings-category-link"
+          accessibilityRole="button"
+          onPress={() => router.push('/category/index')}
+          style={({ pressed }) => pressed && styles.pressed}>
+          <Card style={styles.row}>
+            <IconBadge name="pricetags-outline" />
+            <View style={styles.rowText}>
+              <Text style={[styles.rowTitle, { color: theme.text }]}>Kategori</Text>
+              <Text style={[styles.rowSubtitle, { color: theme.textSecondary }]}>
+                Atur kategori pemasukan dan pengeluaran
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
+          </Card>
+        </Pressable>
+      </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  menu: { gap: Spacing.two },
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
   pressed: { opacity: 0.7 },
   rowText: { flex: 1, gap: 2 },
