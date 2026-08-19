@@ -1,6 +1,9 @@
-import { StyleSheet, Text } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Card } from '@/components/ui/card';
+import { IconBadge } from '@/components/ui/icon-badge';
 import { Screen } from '@/components/ui/screen';
 import { ScreenHeader } from '@/components/ui/screen-header';
 import { Spacing } from '@/constants/theme';
@@ -12,18 +15,31 @@ export default function SettingsScreen() {
   return (
     <Screen>
       <ScreenHeader title="Settings" subtitle="Preferensi aplikasi" />
-      <Card style={styles.card}>
-        <Text style={[styles.placeholderTitle, { color: theme.text }]}>Segera hadir</Text>
-        <Text style={[styles.placeholderBody, { color: theme.textSecondary }]}>
-          Kategori, mata uang, dan export data diatur di sini nanti.
-        </Text>
-      </Card>
+
+      <Pressable
+        testID="settings-category-link"
+        accessibilityRole="button"
+        onPress={() => router.push('/category/index')}
+        style={({ pressed }) => pressed && styles.pressed}>
+        <Card style={styles.row}>
+          <IconBadge name="pricetags-outline" />
+          <View style={styles.rowText}>
+            <Text style={[styles.rowTitle, { color: theme.text }]}>Kategori</Text>
+            <Text style={[styles.rowSubtitle, { color: theme.textSecondary }]}>
+              Atur kategori pemasukan dan pengeluaran
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
+        </Card>
+      </Pressable>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { gap: Spacing.one },
-  placeholderTitle: { fontSize: 16, fontWeight: '600' },
-  placeholderBody: { fontSize: 13, lineHeight: 19 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
+  pressed: { opacity: 0.7 },
+  rowText: { flex: 1, gap: 2 },
+  rowTitle: { fontSize: 15, fontWeight: '600' },
+  rowSubtitle: { fontSize: 12, lineHeight: 17 },
 });
