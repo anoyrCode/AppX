@@ -17,6 +17,14 @@ jest.mock('@/db/DbProvider', () => ({
   useDb: () => mockDb,
 }));
 
+// The hook reloads on screen focus; outside a navigator that hook would throw,
+// so stand in a version that simply runs the callback like a mount effect.
+jest.mock('expo-router', () => ({
+  useFocusEffect: (callback: () => void) => {
+    require('react').useEffect(callback, [callback]);
+  },
+}));
+
 describe('useBudgets', () => {
   beforeEach(() => {
     mockUuidCounter = 0;

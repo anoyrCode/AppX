@@ -4,6 +4,7 @@ import type { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core';
 import { renderHook, act, waitFor } from '@testing-library/react-native';
 import { runMigrations } from '../../db/migrations';
 import { categories, wallets } from '../../db/schema';
+import { createTransactionRepository } from './transactionRepository';
 import { useTransactions } from './useTransactions';
 
 let mockUuidCounter = 0;
@@ -14,6 +15,16 @@ jest.mock('expo-crypto', () => ({
 let mockDb: BaseSQLiteDatabase<any, any>;
 jest.mock('@/db/DbProvider', () => ({
   useDb: () => mockDb,
+}));
+
+// Captures the focus callback so a test can simulate the screen being
+// returned to, which is what happens when a tab regains focus.
+let mockFocusCallback: (() => void) | null = null;
+jest.mock('expo-router', () => ({
+  useFocusEffect: (callback: () => void) => {
+    mockFocusCallback = callback;
+    require('react').useEffect(callback, [callback]);
+  },
 }));
 
 const baseInput = {
@@ -77,6 +88,23 @@ describe('useTransactions', () => {
     });
 
     expect(result.current.transactions[0].amount).toBe(30000);
+  });
+
+  it('reloads when the screen regains focus', async () => {
+    const { result } = await renderHook(() => useTransactions());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.transactions).toHaveLength(0);
+
+    // A transaction recorded on another screen while this one sat in the
+    // background — tab screens stay mounted, so without a focus refresh this
+    // list would keep showing stale data.
+    await createTransactionRepository(mockDb).create(baseInput);
+
+    await act(async () => {
+      mockFocusCallback?.();
+    });
+
+    expect(result.current.transactions).toHaveLength(1);
   });
 
   it('removes a transaction', async () => {

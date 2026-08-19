@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
 import { useDb } from '@/db/DbProvider';
 import { createTransactionRepository } from '@/features/transaction/transactionRepository';
 import { createWalletRepository, type CreateWalletInput, type Wallet } from './walletRepository';
@@ -22,9 +23,13 @@ export function useWallets() {
     setLoading(false);
   }, [walletRepo, transactionRepo]);
 
-  useEffect(() => {
-    refresh();
-  }, [refresh]);
+  // Tab screens stay mounted, so reload on focus rather than only on mount —
+  // otherwise this data goes stale as soon as another screen changes it.
+  useFocusEffect(
+    useCallback(() => {
+      refresh();
+    }, [refresh])
+  );
 
   const createWallet = useCallback(
     async (input: CreateWalletInput) => {

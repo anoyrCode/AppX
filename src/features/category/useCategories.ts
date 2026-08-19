@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
 import { useDb } from '@/db/DbProvider';
 import {
   createCategoryRepository,
@@ -20,9 +21,13 @@ export function useCategories() {
     setLoading(false);
   }, [repo]);
 
-  useEffect(() => {
-    refresh();
-  }, [refresh]);
+  // Tab screens stay mounted, so reload on focus rather than only on mount —
+  // otherwise this data goes stale as soon as another screen changes it.
+  useFocusEffect(
+    useCallback(() => {
+      refresh();
+    }, [refresh])
+  );
 
   const createCategory = useCallback(
     async (input: CreateCategoryInput) => {

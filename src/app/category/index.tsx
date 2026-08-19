@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 
+import { ListState } from '@/components/ui/list-state';
 import { CategoryListItem } from '@/components/category/CategoryListItem';
 import { Button } from '@/components/ui/button';
 import { Screen } from '@/components/ui/screen';
@@ -47,23 +48,26 @@ export default function CategoryScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.listContent}
         ListEmptyComponent={
-          loading ? null : (
-            <View style={styles.empty}>
-              <Text style={[styles.emptyTitle, { color: theme.text }]}>Belum ada kategori</Text>
-              <Text style={[styles.emptyBody, { color: theme.textSecondary }]}>
-                Tambahkan kategori untuk mengelompokkan transaksi.
-              </Text>
-            </View>
-          )
+          <ListState
+            loading={loading}
+            icon="pricetags-outline"
+            title="Belum ada kategori"
+            body="Tambahkan kategori untuk mengelompokkan transaksi."
+            actionLabel="+ Tambah Kategori"
+            onAction={() => router.push('/category/new')}
+          />
         }
         ListFooterComponent={
-          <Button
-            testID="category-add-button"
-            label="+ Tambah Kategori"
-            variant="ghost"
-            onPress={() => router.push('/category/new')}
-            style={styles.addButton}
-          />
+          // The empty state already offers this action, so avoid showing it twice.
+          visible.length === 0 ? null : (
+            <Button
+              testID="category-add-button"
+              label="+ Tambah Kategori"
+              variant="ghost"
+              onPress={() => router.push('/category/new')}
+              style={styles.addButton}
+            />
+          )
         }
       />
     </Screen>
@@ -73,8 +77,5 @@ export default function CategoryScreen() {
 const styles = StyleSheet.create({
   switch: { paddingBottom: Spacing.three },
   listContent: { gap: Spacing.two, paddingBottom: BottomTabInset + Spacing.four },
-  empty: { alignItems: 'center', gap: Spacing.one, paddingVertical: Spacing.five },
-  emptyTitle: { fontSize: 16, fontWeight: '600' },
-  emptyBody: { fontSize: 13, textAlign: 'center', maxWidth: 260, lineHeight: 19 },
   addButton: { marginTop: Spacing.two },
 });

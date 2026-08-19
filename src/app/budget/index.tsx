@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { ListState } from '@/components/ui/list-state';
 import { BudgetListItem } from '@/components/budget/BudgetListItem';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -97,23 +98,26 @@ export default function BudgetScreen() {
           );
         }}
         ListEmptyComponent={
-          loading ? null : (
-            <View style={styles.empty}>
-              <Text style={[styles.emptyTitle, { color: theme.text }]}>Belum ada budget</Text>
-              <Text style={[styles.emptyBody, { color: theme.textSecondary }]}>
-                Tetapkan limit per kategori untuk bulan ini.
-              </Text>
-            </View>
-          )
+          <ListState
+            loading={loading}
+            icon="pie-chart-outline"
+            title="Belum ada budget"
+            body="Tetapkan limit pengeluaran per kategori untuk bulan ini."
+            actionLabel="+ Tambah Budget"
+            onAction={() => router.push({ pathname: '/budget/new', params: { month } })}
+          />
         }
         ListFooterComponent={
-          <Button
-            testID="budget-add-button"
-            label="+ Tambah Budget"
-            variant="ghost"
-            onPress={() => router.push({ pathname: '/budget/new', params: { month } })}
-            style={styles.addButton}
-          />
+          // The empty state already offers this action, so avoid showing it twice.
+          progress.length === 0 ? null : (
+            <Button
+              testID="budget-add-button"
+              label="+ Tambah Budget"
+              variant="ghost"
+              onPress={() => router.push({ pathname: '/budget/new', params: { month } })}
+              style={styles.addButton}
+            />
+          )
         }
       />
     </Screen>
@@ -142,8 +146,5 @@ const styles = StyleSheet.create({
   totalAmount: { color: '#FFFFFF', fontSize: 28, fontWeight: '700', letterSpacing: -0.6 },
   totalFooter: { flexDirection: 'row', justifyContent: 'space-between' },
   totalMeta: { color: '#FFFFFFDD', fontSize: 12, fontWeight: '500' },
-  empty: { alignItems: 'center', gap: Spacing.one, paddingVertical: Spacing.five },
-  emptyTitle: { fontSize: 16, fontWeight: '600' },
-  emptyBody: { fontSize: 13, textAlign: 'center', maxWidth: 260, lineHeight: 19 },
   addButton: { marginTop: Spacing.two },
 });

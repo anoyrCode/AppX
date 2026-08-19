@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
 import { useDb } from '@/db/DbProvider';
 import {
   createTransactionRepository,
@@ -19,9 +20,14 @@ export function useTransactions() {
     setLoading(false);
   }, [repo]);
 
-  useEffect(() => {
-    refresh();
-  }, [refresh]);
+  // Tab screens stay mounted, so a plain mount effect would leave this list
+  // showing stale data after a transaction is recorded elsewhere. Reloading on
+  // focus keeps every screen honest when the user navigates back to it.
+  useFocusEffect(
+    useCallback(() => {
+      refresh();
+    }, [refresh])
+  );
 
   const createTransaction = useCallback(
     async (input: CreateTransactionInput) => {

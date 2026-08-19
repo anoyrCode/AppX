@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Screen } from '@/components/ui/screen';
 import { ScreenHeader } from '@/components/ui/screen-header';
+import { ListState } from '@/components/ui/list-state';
 import { WalletListItem } from '@/components/wallet/WalletListItem';
 import { BottomTabInset, Spacing } from '@/constants/theme';
 import { useWallets } from '@/features/wallet/useWallets';
@@ -42,23 +43,26 @@ export default function WalletScreen() {
           </Card>
         }
         ListEmptyComponent={
-          loading ? null : (
-            <View style={styles.empty}>
-              <Text style={[styles.emptyTitle, { color: theme.text }]}>Belum ada wallet</Text>
-              <Text style={[styles.emptyBody, { color: theme.textSecondary }]}>
-                Tambahkan sumber dana pertama kamu untuk mulai mencatat.
-              </Text>
-            </View>
-          )
+          <ListState
+            loading={loading}
+            icon="wallet-outline"
+            title="Belum ada wallet"
+            body="Tambahkan sumber dana pertama kamu untuk mulai mencatat."
+            actionLabel="+ Tambah Wallet"
+            onAction={() => router.push('/wallet/new')}
+          />
         }
         ListFooterComponent={
-          <Button
-            testID="wallet-add-button"
-            label="+ Tambah Wallet"
-            variant="ghost"
-            onPress={() => router.push('/wallet/new')}
-            style={styles.addButton}
-          />
+          // The empty state already offers this action, so avoid showing it twice.
+          wallets.length === 0 ? null : (
+            <Button
+              testID="wallet-add-button"
+              label="+ Tambah Wallet"
+              variant="ghost"
+              onPress={() => router.push('/wallet/new')}
+              style={styles.addButton}
+            />
+          )
         }
       />
     </Screen>
@@ -79,8 +83,5 @@ const styles = StyleSheet.create({
   totalLabel: { fontSize: 13, fontWeight: '500' },
   totalAmount: { fontSize: 32, fontWeight: '700', letterSpacing: -0.8 },
   totalMeta: { fontSize: 12 },
-  empty: { alignItems: 'center', gap: Spacing.one, paddingVertical: Spacing.five },
-  emptyTitle: { fontSize: 16, fontWeight: '600' },
-  emptyBody: { fontSize: 13, textAlign: 'center', maxWidth: 260, lineHeight: 19 },
   addButton: { marginTop: Spacing.two },
 });

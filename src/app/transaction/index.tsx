@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useMemo } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 
+import { ListState } from '@/components/ui/list-state';
 import { TransactionListItem } from '@/components/transaction/TransactionListItem';
 import { Screen } from '@/components/ui/screen';
 import { ScreenHeader } from '@/components/ui/screen-header';
@@ -55,14 +56,12 @@ export default function TransactionHistoryScreen() {
           );
         }}
         ListEmptyComponent={
-          loading ? null : (
-            <View style={styles.empty}>
-              <Text style={[styles.emptyTitle, { color: theme.text }]}>Belum ada transaksi</Text>
-              <Text style={[styles.emptyBody, { color: theme.textSecondary }]}>
-                Catat transaksi pertama lewat tombol + di tengah navigasi bawah.
-              </Text>
-            </View>
-          )
+          <ListState
+            loading={loading}
+            icon="receipt-outline"
+            title="Belum ada transaksi"
+            body="Catat transaksi pertama lewat tombol + di tengah navigasi bawah."
+          />
         }
       />
     </Screen>
@@ -71,7 +70,4 @@ export default function TransactionHistoryScreen() {
 
 const styles = StyleSheet.create({
   listContent: { gap: Spacing.two, paddingBottom: BottomTabInset + Spacing.four },
-  empty: { alignItems: 'center', gap: Spacing.one, paddingVertical: Spacing.five },
-  emptyTitle: { fontSize: 16, fontWeight: '600' },
-  emptyBody: { fontSize: 13, textAlign: 'center', maxWidth: 280, lineHeight: 19 },
 });

@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { TransactionListItem } from '@/components/transaction/TransactionListItem';
 import { Card } from '@/components/ui/card';
+import { ListState } from '@/components/ui/list-state';
 import { ProgressBar } from '@/components/ui/progress-bar';
 import { Screen } from '@/components/ui/screen';
 import { StatTile } from '@/components/ui/stat-tile';
@@ -130,12 +131,14 @@ export default function HomeScreen() {
           </Pressable>
         </View>
 
-        {recent.length === 0 && !loading ? (
-          <Card style={styles.empty}>
-            <Text style={[styles.emptyTitle, { color: theme.text }]}>Belum ada transaksi</Text>
-            <Text style={[styles.emptyBody, { color: theme.textSecondary }]}>
-              Catat yang pertama lewat tombol + di tengah navigasi bawah.
-            </Text>
+        {recent.length === 0 ? (
+          <Card>
+            <ListState
+              loading={loading}
+              icon="receipt-outline"
+              title="Belum ada transaksi"
+              body="Catat yang pertama lewat tombol + di tengah navigasi bawah."
+            />
           </Card>
         ) : (
           <View style={styles.recentList}>
@@ -180,7 +183,5 @@ const styles = StyleSheet.create({
   seeAll: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   seeAllLabel: { fontSize: 13, fontWeight: '600' },
   recentList: { gap: Spacing.two },
-  empty: { gap: Spacing.one, alignItems: 'center', paddingVertical: Spacing.four },
-  emptyTitle: { fontSize: 15, fontWeight: '600' },
   emptyBody: { fontSize: 13, textAlign: 'center', lineHeight: 19, maxWidth: 260 },
 });
