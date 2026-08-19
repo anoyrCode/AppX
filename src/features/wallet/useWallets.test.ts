@@ -1,5 +1,6 @@
 import Database from 'better-sqlite3';
 import { drizzle } from 'drizzle-orm/better-sqlite3';
+import type { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core';
 import { renderHook, act, waitFor } from '@testing-library/react-native';
 import { runMigrations } from '../../db/migrations';
 import { useWallets } from './useWallets';
@@ -9,7 +10,7 @@ jest.mock('expo-crypto', () => ({
   randomUUID: jest.fn(() => `wallet-uuid-${++mockUuidCounter}`),
 }));
 
-let mockDb: ReturnType<typeof drizzle>;
+let mockDb: BaseSQLiteDatabase<any, any>;
 jest.mock('@/db/DbProvider', () => ({
   useDb: () => mockDb,
 }));
