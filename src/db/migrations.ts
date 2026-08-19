@@ -1,0 +1,36 @@
+import { sql } from 'drizzle-orm';
+import type { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core';
+
+export const MIGRATIONS: string[] = [
+  `CREATE TABLE IF NOT EXISTS wallets (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    type TEXT NOT NULL,
+    initial_balance REAL NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS categories (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    icon TEXT NOT NULL,
+    color TEXT NOT NULL,
+    type TEXT NOT NULL,
+    created_at INTEGER NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS transactions (
+    id TEXT PRIMARY KEY,
+    wallet_id TEXT NOT NULL REFERENCES wallets(id),
+    category_id TEXT NOT NULL REFERENCES categories(id),
+    type TEXT NOT NULL,
+    amount REAL NOT NULL,
+    note TEXT,
+    occurred_at INTEGER NOT NULL,
+    created_at INTEGER NOT NULL
+  )`,
+];
+
+export function runMigrations(db: BaseSQLiteDatabase<any, any>) {
+  for (const statement of MIGRATIONS) {
+    db.run(sql.raw(statement));
+  }
+}
