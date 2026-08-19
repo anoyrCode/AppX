@@ -6,7 +6,8 @@ import { IconBadge } from '@/components/ui/icon-badge';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { formatCurrency } from '@/lib/formatCurrency';
-import type { Wallet, WalletType } from '@/features/wallet/walletRepository';
+import type { WalletWithBalance } from '@/features/wallet/useWallets';
+import type { WalletType } from '@/features/wallet/walletRepository';
 
 const WALLET_ICONS: Record<WalletType, keyof typeof Ionicons.glyphMap> = {
   cash: 'cash-outline',
@@ -24,14 +25,14 @@ const WALLET_TINTS: Record<WalletType, { glyph: string; wash: string }> = {
 };
 
 export interface WalletListItemProps {
-  wallet: Wallet;
-  onPress?: (wallet: Wallet) => void;
+  wallet: WalletWithBalance;
+  onPress?: (wallet: WalletWithBalance) => void;
 }
 
 export function WalletListItem({ wallet, onPress }: WalletListItemProps) {
   const theme = useTheme();
   const tint = WALLET_TINTS[wallet.type];
-  const isNegative = wallet.initialBalance < 0;
+  const isNegative = wallet.balance < 0;
 
   return (
     <Pressable
@@ -45,7 +46,7 @@ export function WalletListItem({ wallet, onPress }: WalletListItemProps) {
           {wallet.name}
         </Text>
         <Text style={[styles.balance, { color: isNegative ? theme.expense : theme.text }]}>
-          {formatCurrency(wallet.initialBalance)}
+          {formatCurrency(wallet.balance)}
         </Text>
       </Card>
     </Pressable>

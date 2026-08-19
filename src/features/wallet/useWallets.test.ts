@@ -3,6 +3,8 @@ import { drizzle } from 'drizzle-orm/better-sqlite3';
 import type { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core';
 import { renderHook, act, waitFor } from '@testing-library/react-native';
 import { runMigrations } from '../../db/migrations';
+import { categories } from '../../db/schema';
+import { createTransactionRepository } from '../transaction/transactionRepository';
 import { useWallets } from './useWallets';
 
 let mockUuidCounter = 0;
@@ -21,6 +23,12 @@ describe('useWallets', () => {
     const sqlite = new Database(':memory:');
     mockDb = drizzle(sqlite);
     runMigrations(mockDb);
+
+    // Transactions carry a foreign key to categories, enforced by the test driver.
+    mockDb
+      .insert(categories)
+      .values({ id: 'c1', name: 'Kopi', icon: 'cafe', color: '#DC2626', type: 'expense', createdAt: new Date() })
+      .run();
   });
 
   it('loads wallets on mount', async () => {
@@ -85,5 +93,41 @@ describe('useWallets', () => {
     });
 
     expect(result.current.wallets).toHaveLength(0);
+  });
+
+  it('adds transaction net to the wallet starting balance', async () => {
+    const { result } = await renderHook(() => useWallets());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await act(async () => {
+      await result.current.createWallet({ name: 'Cash', type: 'cash', initialBalance: 100000 });
+    });
+    const walletId = result.current.wallets[0].id;
+
+    await createTransactionRepository(mockDb).create({
+      walletId,
+      categoryId: 'c1',
+      type: 'expense',
+      amount: 25000,
+      occurredAt: new Date(),
+    });
+
+    await act(async () => {
+      await result.current.refresh();
+    });
+
+    expect(result.current.wallets[0].balance).toBe(75000);
+    expect(result.current.totalBalance).toBe(75000);
+  });
+
+  it('keeps the starting balance when a wallet has no transactions', async () => {
+    const { result } = await renderHook(() => useWallets());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await act(async () => {
+      await result.current.createWallet({ name: 'Cash', type: 'cash', initialBalance: 100000 });
+    });
+
+    expect(result.current.wallets[0].balance).toBe(100000);
   });
 });

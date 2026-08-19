@@ -9,7 +9,9 @@ jest.mock('expo-router', () => ({
 
 jest.mock('@/features/wallet/useWallets', () => ({
   useWallets: () => ({
-    wallets: [{ id: 'w1', name: 'Cash', type: 'cash', initialBalance: 40000, createdAt: new Date() }],
+    wallets: [
+      { id: 'w1', name: 'Cash', type: 'cash', initialBalance: 40000, balance: 40000, createdAt: new Date() },
+    ],
     loading: false,
     totalBalance: 100000,
   }),

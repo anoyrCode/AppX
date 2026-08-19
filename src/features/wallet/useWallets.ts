@@ -1,19 +1,26 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useDb } from '@/db/DbProvider';
+import { createTransactionRepository } from '@/features/transaction/transactionRepository';
 import { createWalletRepository, type CreateWalletInput, type Wallet } from './walletRepository';
+
+/** A wallet with its spendable balance: starting balance plus transaction net. */
+export type WalletWithBalance = Wallet & { balance: number };
 
 export function useWallets() {
   const db = useDb();
-  const repo = useMemo(() => createWalletRepository(db), [db]);
-  const [wallets, setWallets] = useState<Wallet[]>([]);
+  const walletRepo = useMemo(() => createWalletRepository(db), [db]);
+  const transactionRepo = useMemo(() => createTransactionRepository(db), [db]);
+  const [wallets, setWallets] = useState<WalletWithBalance[]>([]);
   const [loading, setLoading] = useState(true);
 
   const refresh = useCallback(async () => {
     setLoading(true);
-    const all = await repo.findAll();
-    setWallets(all);
+    const [all, net] = await Promise.all([walletRepo.findAll(), transactionRepo.netByWallet()]);
+    setWallets(
+      all.map((wallet) => ({ ...wallet, balance: wallet.initialBalance + (net[wallet.id] ?? 0) }))
+    );
     setLoading(false);
-  }, [repo]);
+  }, [walletRepo, transactionRepo]);
 
   useEffect(() => {
     refresh();
@@ -21,30 +28,30 @@ export function useWallets() {
 
   const createWallet = useCallback(
     async (input: CreateWalletInput) => {
-      await repo.create(input);
+      await walletRepo.create(input);
       await refresh();
     },
-    [repo, refresh]
+    [walletRepo, refresh]
   );
 
   const updateWallet = useCallback(
     async (id: string, input: Partial<CreateWalletInput>) => {
-      await repo.update(id, input);
+      await walletRepo.update(id, input);
       await refresh();
     },
-    [repo, refresh]
+    [walletRepo, refresh]
   );
 
   const removeWallet = useCallback(
     async (id: string) => {
-      await repo.remove(id);
+      await walletRepo.remove(id);
       await refresh();
     },
-    [repo, refresh]
+    [walletRepo, refresh]
   );
 
   const totalBalance = useMemo(
-    () => wallets.reduce((sum, wallet) => sum + wallet.initialBalance, 0),
+    () => wallets.reduce((sum, wallet) => sum + wallet.balance, 0),
     [wallets]
   );
 

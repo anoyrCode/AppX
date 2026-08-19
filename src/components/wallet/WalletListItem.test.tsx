@@ -1,14 +1,17 @@
 import { render, fireEvent } from '@testing-library/react-native';
 import { WalletListItem } from './WalletListItem';
-import type { Wallet } from '@/features/wallet/walletRepository';
+import type { WalletWithBalance } from '@/features/wallet/useWallets';
 
 const NBSP = String.fromCharCode(160);
 
-const sampleWallet: Wallet = {
+// `balance` differs from `initialBalance` on purpose: the row must show the
+// derived balance (starting balance plus transactions), not the raw start.
+const sampleWallet: WalletWithBalance = {
   id: 'w1',
   name: 'BCA Main Account',
   type: 'bank',
-  initialBalance: 1245650,
+  initialBalance: 1000000,
+  balance: 1245650,
   createdAt: new Date(),
 };
 
