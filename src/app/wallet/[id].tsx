@@ -1,7 +1,10 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Alert, View } from 'react-native';
-import { useWallets } from '@/features/wallet/useWallets';
+import { Alert } from 'react-native';
+
+import { Screen } from '@/components/ui/screen';
+import { ScreenHeader } from '@/components/ui/screen-header';
 import { WalletForm } from '@/components/wallet/WalletForm';
+import { useWallets } from '@/features/wallet/useWallets';
 import type { CreateWalletInput } from '@/features/wallet/walletRepository';
 
 export default function EditWalletScreen() {
@@ -33,7 +36,8 @@ export default function EditWalletScreen() {
   };
 
   return (
-    <View style={{ flex: 1 }}>
+    <Screen>
+      <ScreenHeader title="Edit Wallet" subtitle={wallet.name} onBack={() => router.back()} />
       <WalletForm
         initialValues={{
           name: wallet.name,
@@ -44,6 +48,6 @@ export default function EditWalletScreen() {
         onSubmit={handleSubmit}
         onDelete={handleDelete}
       />
-    </View>
+    </Screen>
   );
 }

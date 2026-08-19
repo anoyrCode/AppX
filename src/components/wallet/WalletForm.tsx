@@ -1,6 +1,10 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, useColorScheme, View } from 'react-native';
-import { Colors, Spacing } from '@/constants/theme';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { Button } from '@/components/ui/button';
+import { TextField } from '@/components/ui/text-field';
+import { BottomTabInset, Radius, Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 import type { CreateWalletInput, WalletType } from '@/features/wallet/walletRepository';
 
 const WALLET_TYPES: { value: WalletType; label: string }[] = [
@@ -24,100 +28,107 @@ export interface WalletFormProps {
 }
 
 export function WalletForm({ initialValues, submitLabel, onSubmit, onDelete }: WalletFormProps) {
-  const colors = Colors[useColorScheme() === 'dark' ? 'dark' : 'light'];
+  const theme = useTheme();
   const [name, setName] = useState(initialValues?.name ?? '');
   const [type, setType] = useState<WalletType>(initialValues?.type ?? 'cash');
   const [balanceText, setBalanceText] = useState(initialValues?.initialBalance ?? '0');
-  const [error, setError] = useState<string | null>(null);
+  const [nameError, setNameError] = useState<string | null>(null);
+  const [balanceError, setBalanceError] = useState<string | null>(null);
 
   const handleSubmit = () => {
     if (name.trim().length === 0) {
-      setError('Nama wallet wajib diisi');
+      setNameError('Nama wallet wajib diisi');
+      setBalanceError(null);
       return;
     }
     const initialBalance = Number(balanceText);
     if (Number.isNaN(initialBalance)) {
-      setError('Saldo awal harus berupa angka');
+      setNameError(null);
+      setBalanceError('Saldo awal harus berupa angka');
       return;
     }
-    setError(null);
+    setNameError(null);
+    setBalanceError(null);
     onSubmit({ name: name.trim(), type, initialBalance });
   };
 
   return (
-    <View style={styles.container}>
-      <Text style={[styles.label, { color: colors.text }]}>Nama Wallet</Text>
-      <TextInput
+    <ScrollView
+      contentContainerStyle={styles.content}
+      keyboardShouldPersistTaps="handled"
+      showsVerticalScrollIndicator={false}>
+      <TextField
         testID="wallet-form-name"
+        label="Nama Wallet"
         value={name}
         onChangeText={setName}
-        style={[styles.input, { borderColor: colors.border, color: colors.text }]}
+        error={nameError}
         placeholder="mis. BCA Main Account"
-        placeholderTextColor={colors.textSecondary}
       />
 
-      <Text style={[styles.label, { color: colors.text }]}>Jenis</Text>
-      <View style={styles.typeRow}>
-        {WALLET_TYPES.map((option) => (
-          <Pressable
-            key={option.value}
-            testID={`wallet-form-type-${option.value}`}
-            onPress={() => setType(option.value)}
-            style={[
-              styles.typeOption,
-              { borderColor: colors.border },
-              type === option.value && { backgroundColor: colors.primary },
-            ]}>
-            <Text style={{ color: type === option.value ? colors.background : colors.text }}>
-              {option.label}
-            </Text>
-          </Pressable>
-        ))}
+      <View style={styles.typeGroup}>
+        <Text style={[styles.label, { color: theme.textSecondary }]}>Jenis</Text>
+        <View style={styles.typeRow}>
+          {WALLET_TYPES.map((option) => {
+            const selected = type === option.value;
+            return (
+              <Pressable
+                key={option.value}
+                testID={`wallet-form-type-${option.value}`}
+                accessibilityRole="button"
+                accessibilityState={{ selected }}
+                onPress={() => setType(option.value)}
+                style={[
+                  styles.typeChip,
+                  {
+                    backgroundColor: selected ? theme.primary : theme.surfaceMuted,
+                  },
+                ]}>
+                <Text
+                  style={[
+                    styles.typeChipLabel,
+                    { color: selected ? '#FFFFFF' : theme.textSecondary },
+                  ]}>
+                  {option.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
       </View>
 
-      <Text style={[styles.label, { color: colors.text }]}>Saldo Awal</Text>
-      <TextInput
+      <TextField
         testID="wallet-form-balance"
+        label="Saldo Awal"
         value={balanceText}
         onChangeText={setBalanceText}
         keyboardType="numeric"
-        style={[styles.input, { borderColor: colors.border, color: colors.text }]}
+        error={balanceError}
         placeholder="0"
-        placeholderTextColor={colors.textSecondary}
       />
 
-      {error && <Text style={styles.error}>{error}</Text>}
-
-      <Pressable
-        testID="wallet-form-submit"
-        onPress={handleSubmit}
-        style={[styles.submitButton, { backgroundColor: colors.primary }]}>
-        <Text style={styles.submitText}>{submitLabel}</Text>
-      </Pressable>
+      <Button testID="wallet-form-submit" label={submitLabel} onPress={handleSubmit} style={styles.submit} />
 
       {onDelete && (
-        <Pressable testID="wallet-form-delete" onPress={onDelete} style={styles.deleteButton}>
-          <Text style={styles.deleteText}>Hapus Wallet</Text>
-        </Pressable>
+        <Button testID="wallet-form-delete" label="Hapus Wallet" variant="danger" onPress={onDelete} />
       )}
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { padding: Spacing.three, gap: Spacing.two },
-  label: { fontSize: 14, fontWeight: '600' },
-  input: { borderWidth: 1, borderRadius: Spacing.two, padding: Spacing.two, fontSize: 16 },
-  typeRow: { flexDirection: 'row', gap: Spacing.two, flexWrap: 'wrap' },
-  typeOption: {
-    borderWidth: 1,
-    borderRadius: Spacing.five,
-    paddingVertical: Spacing.one,
-    paddingHorizontal: Spacing.three,
+  content: {
+    gap: Spacing.three,
+    paddingBottom: BottomTabInset + Spacing.four,
   },
-  error: { color: '#E53935' },
-  submitButton: { padding: Spacing.three, borderRadius: Spacing.two, alignItems: 'center', marginTop: Spacing.two },
-  submitText: { color: '#FFFFFF', fontWeight: '700' },
-  deleteButton: { padding: Spacing.three, alignItems: 'center' },
-  deleteText: { color: '#E53935', fontWeight: '600' },
+  label: { fontSize: 13, fontWeight: '600' },
+  typeGroup: { gap: Spacing.two },
+  typeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
+  typeChip: {
+    paddingVertical: Spacing.two,
+    paddingHorizontal: Spacing.three,
+    borderRadius: Radius.pill,
+  },
+  typeChipLabel: { fontSize: 14, fontWeight: '600' },
+  submit: { marginTop: Spacing.two },
 });

@@ -1,7 +1,9 @@
 import { router } from 'expo-router';
-import { View } from 'react-native';
-import { useWallets } from '@/features/wallet/useWallets';
+
+import { Screen } from '@/components/ui/screen';
+import { ScreenHeader } from '@/components/ui/screen-header';
 import { WalletForm } from '@/components/wallet/WalletForm';
+import { useWallets } from '@/features/wallet/useWallets';
 import type { CreateWalletInput } from '@/features/wallet/walletRepository';
 
 export default function NewWalletScreen() {
@@ -13,8 +15,13 @@ export default function NewWalletScreen() {
   };
 
   return (
-    <View style={{ flex: 1 }}>
+    <Screen>
+      <ScreenHeader
+        title="Tambah Wallet"
+        subtitle="Catat sumber dana baru"
+        onBack={() => router.back()}
+      />
       <WalletForm submitLabel="Simpan Wallet" onSubmit={handleSubmit} />
-    </View>
+    </Screen>
   );
 }

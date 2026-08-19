@@ -9,26 +9,62 @@ import { Platform } from 'react-native';
 
 export const Colors = {
   light: {
-    text: '#000000',
-    background: '#ffffff',
+    text: '#101613',
+    /** Page background — intentionally off-white so white cards read as raised. */
+    background: '#F5F7F6',
+    /** Card / sheet surface. */
+    surface: '#FFFFFF',
+    /** Inputs, chips, and other quiet fills sitting on a surface. */
+    surfaceMuted: '#EFF3F1',
     backgroundElement: '#F0F0F3',
     backgroundSelected: '#E0E1E6',
-    textSecondary: '#60646C',
+    textSecondary: '#6B7280',
     primary: '#1F9D55',
+    /** Deep brand green from the splash artwork. */
+    primaryStrong: '#0B3D2E',
+    /** Low-contrast green wash for icon badges. */
+    primarySoft: '#E4F3EA',
     expense: '#E53935',
     income: '#1F9D55',
-    border: '#E5E7EB',
+    border: '#E4E9E6',
   },
   dark: {
-    text: '#ffffff',
-    background: '#000000',
+    text: '#F3F6F4',
+    background: '#0E1211',
+    surface: '#181D1B',
+    surfaceMuted: '#222826',
     backgroundElement: '#212225',
     backgroundSelected: '#2E3135',
-    textSecondary: '#B0B4BA',
+    textSecondary: '#98A29D',
     primary: '#34C77A',
+    primaryStrong: '#0B3D2E',
+    primarySoft: '#16301F',
     expense: '#FF6B6B',
     income: '#34C77A',
-    border: '#2E3135',
+    border: '#2A312E',
+  },
+} as const;
+
+/** Corner radii. Cards use `lg`, controls `md`, chips `pill`. */
+export const Radius = {
+  sm: 8,
+  md: 12,
+  lg: 16,
+  xl: 24,
+  pill: 999,
+} as const;
+
+/**
+ * Card elevation. Kept deliberately soft — the mockup separates surfaces with
+ * light and spacing, not heavy drop shadows.
+ */
+export const Elevation = {
+  card: {
+    shadowColor: '#0B3D2E',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 2,
   },
 } as const;
 
