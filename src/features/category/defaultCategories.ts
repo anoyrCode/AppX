@@ -6,4 +6,7 @@ export const DEFAULT_CATEGORIES = [
   { name: 'Entertainment', icon: 'game-controller', color: '#7C3AED', type: 'expense' as const },
   { name: 'Health', icon: 'medkit', color: '#0891B2', type: 'expense' as const },
   { name: 'Others', icon: 'ellipsis-horizontal', color: '#6B7280', type: 'expense' as const },
+  { name: 'Gaji', icon: 'wallet', color: '#1F9D55', type: 'income' as const },
+  { name: 'Bonus', icon: 'gift', color: '#7C3AED', type: 'income' as const },
+  { name: 'Lainnya', icon: 'ellipsis-horizontal', color: '#6B7280', type: 'income' as const },
 ];
