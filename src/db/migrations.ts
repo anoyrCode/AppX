@@ -27,6 +27,13 @@ export const MIGRATIONS: string[] = [
     occurred_at INTEGER NOT NULL,
     created_at INTEGER NOT NULL
   )`,
+  `CREATE TABLE IF NOT EXISTS budgets (
+    id TEXT PRIMARY KEY,
+    category_id TEXT NOT NULL REFERENCES categories(id),
+    month TEXT NOT NULL,
+    amount REAL NOT NULL,
+    created_at INTEGER NOT NULL
+  )`,
 ];
 
 export function runMigrations(db: BaseSQLiteDatabase<any, any>) {

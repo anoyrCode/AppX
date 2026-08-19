@@ -17,6 +17,17 @@ export const categories = sqliteTable('categories', {
   createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
 });
 
+export const budgets = sqliteTable('budgets', {
+  id: text('id').primaryKey(),
+  categoryId: text('category_id')
+    .notNull()
+    .references(() => categories.id),
+  /** Calendar month this limit applies to, as `YYYY-MM`. */
+  month: text('month').notNull(),
+  amount: real('amount').notNull(),
+  createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
+});
+
 export const transactions = sqliteTable('transactions', {
   id: text('id').primaryKey(),
   walletId: text('wallet_id').notNull().references(() => wallets.id),
