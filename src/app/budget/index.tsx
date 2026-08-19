@@ -68,22 +68,15 @@ export default function BudgetScreen() {
         keyExtractor={(item) => item.budget.id}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.listContent}
+        // Green hero card, matching mockup layar 17.
         ListHeaderComponent={
-          <Card style={styles.totalCard}>
-            <Text style={[styles.totalLabel, { color: theme.textSecondary }]}>Total Budget</Text>
-            <Text style={[styles.totalAmount, { color: theme.text }]}>
-              {formatCurrency(totalBudget)}
-            </Text>
-            <ProgressBar percent={overallPercent} tone={overallTone} />
+          <Card style={[styles.totalCard, { backgroundColor: theme.primary }]}>
+            <Text style={styles.totalLabel}>Total Budget</Text>
+            <Text style={styles.totalAmount}>{formatCurrency(totalBudget)}</Text>
+            <ProgressBar percent={overallPercent} tone={overallTone} onPrimary />
             <View style={styles.totalFooter}>
-              <Text style={[styles.totalMeta, { color: theme.textSecondary }]}>
-                Terpakai {formatCurrency(totalSpent)}
-              </Text>
-              <Text
-                style={[
-                  styles.totalMeta,
-                  { color: totalRemaining < 0 ? theme.expense : theme.textSecondary },
-                ]}>
+              <Text style={styles.totalMeta}>Terpakai {formatCurrency(totalSpent)}</Text>
+              <Text style={styles.totalMeta}>
                 {totalRemaining < 0
                   ? `Lewat ${formatCurrency(Math.abs(totalRemaining))}`
                   : `Sisa ${formatCurrency(totalRemaining)}`}
@@ -131,7 +124,8 @@ const styles = StyleSheet.create({
   monthRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    alignSelf: 'center',
+    gap: Spacing.three,
     paddingBottom: Spacing.three,
   },
   monthButton: {
@@ -141,13 +135,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  monthLabel: { fontSize: 15, fontWeight: '600' },
+  monthLabel: { fontSize: 15, fontWeight: '600', minWidth: 130, textAlign: 'center' },
   listContent: { gap: Spacing.two, paddingBottom: BottomTabInset + Spacing.four },
-  totalCard: { gap: Spacing.two, marginBottom: Spacing.one },
-  totalLabel: { fontSize: 13, fontWeight: '500' },
-  totalAmount: { fontSize: 26, fontWeight: '700', letterSpacing: -0.6 },
+  totalCard: { gap: Spacing.two, marginBottom: Spacing.one, paddingVertical: Spacing.four },
+  totalLabel: { color: '#FFFFFFCC', fontSize: 13, fontWeight: '500' },
+  totalAmount: { color: '#FFFFFF', fontSize: 28, fontWeight: '700', letterSpacing: -0.6 },
   totalFooter: { flexDirection: 'row', justifyContent: 'space-between' },
-  totalMeta: { fontSize: 12, fontWeight: '500' },
+  totalMeta: { color: '#FFFFFFDD', fontSize: 12, fontWeight: '500' },
   empty: { alignItems: 'center', gap: Spacing.one, paddingVertical: Spacing.five },
   emptyTitle: { fontSize: 16, fontWeight: '600' },
   emptyBody: { fontSize: 13, textAlign: 'center', maxWidth: 260, lineHeight: 19 },

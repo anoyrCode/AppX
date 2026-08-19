@@ -65,6 +65,8 @@ export default function HomeScreen() {
           <Text style={styles.balanceAmount}>{formatCurrency(totalBalance)}</Text>
         </Card>
 
+        {/* Three tiles in one row, matching mockup layar 7 (Income / Expense /
+            Budget Left). */}
         <View style={styles.statRow}>
           <StatTile label="Pemasukan" value={formatCurrency(summary.income)} tone="income" />
           <StatTile
@@ -73,13 +75,11 @@ export default function HomeScreen() {
             tone="expense"
             caption={expenseCaption}
           />
-        </View>
-
-        <View style={styles.statRow}>
           <StatTile
-            label="Selisih bulan ini"
-            value={formatCurrency(summary.net)}
-            tone={summary.net >= 0 ? 'income' : 'expense'}
+            label="Sisa Budget"
+            value={totalBudget === 0 ? '—' : formatCurrency(totalRemaining)}
+            tone={totalBudget === 0 ? 'neutral' : totalRemaining < 0 ? 'expense' : 'income'}
+            caption={totalBudget === 0 ? 'belum diatur' : undefined}
           />
         </View>
 

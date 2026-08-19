@@ -14,7 +14,11 @@ export function TextField({ label, error, style, ...rest }: TextFieldProps) {
 
   return (
     <View style={styles.container}>
-      <Text style={[styles.label, { color: theme.textSecondary }]}>{label}</Text>
+      {/* An empty label would still render a Text node and leave a phantom gap
+          above the input, so skip it entirely. */}
+      {label.length > 0 && (
+        <Text style={[styles.label, { color: theme.textSecondary }]}>{label}</Text>
+      )}
       <TextInput
         placeholderTextColor={theme.textSecondary}
         style={[

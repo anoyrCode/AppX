@@ -48,8 +48,11 @@ export function TransactionListItem({
             {categoryName}
           </Text>
           <Text style={[styles.meta, { color: theme.textSecondary }]} numberOfLines={1}>
-            {transaction.note ? `${transaction.note} · ` : ''}
-            {walletName} · {formatDate(transaction.occurredAt)}
+            {/* Built by joining only the parts that exist — otherwise a missing
+                note or wallet leaves a dangling " · " separator. */}
+            {[transaction.note, walletName, formatDate(transaction.occurredAt)]
+              .filter((part) => part && part.length > 0)
+              .join(' · ')}
           </Text>
         </View>
         <Text style={[styles.amount, { color: isExpense ? theme.expense : theme.income }]}>
