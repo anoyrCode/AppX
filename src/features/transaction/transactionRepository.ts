@@ -63,6 +63,15 @@ export function createTransactionRepository(db: BaseSQLiteDatabase<any, any>) {
       db.delete(transactions).where(eq(transactions.id, id)).run();
     },
 
+    async countByWallet(walletId: string): Promise<number> {
+      return db.select().from(transactions).where(eq(transactions.walletId, walletId)).all().length;
+    },
+
+    async countByCategory(categoryId: string): Promise<number> {
+      return db.select().from(transactions).where(eq(transactions.categoryId, categoryId)).all()
+        .length;
+    },
+
     /**
      * Income minus expense per wallet id. Wallets with no transactions are
      * simply absent from the map — callers treat a missing key as zero.

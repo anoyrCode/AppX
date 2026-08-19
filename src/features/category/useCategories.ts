@@ -1,6 +1,8 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { useDb } from '@/db/DbProvider';
+import { createBudgetRepository } from '@/features/budget/budgetRepository';
+import { createTransactionRepository } from '@/features/transaction/transactionRepository';
 import {
   createCategoryRepository,
   type Category,
@@ -11,6 +13,8 @@ import {
 export function useCategories() {
   const db = useDb();
   const repo = useMemo(() => createCategoryRepository(db), [db]);
+  const transactionRepo = useMemo(() => createTransactionRepository(db), [db]);
+  const budgetRepo = useMemo(() => createBudgetRepository(db), [db]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -47,10 +51,22 @@ export function useCategories() {
 
   const removeCategory = useCallback(
     async (id: string) => {
+      // Transactions and budgets both point at categories. Deleting one out
+      // from under them would leave history labelled "Tanpa kategori" and
+      // budgets tracking something that no longer exists.
+      const [transactionCount, budgetCount] = await Promise.all([
+        transactionRepo.countByCategory(id),
+        budgetRepo.countByCategory(id),
+      ]);
+      if (transactionCount > 0 || budgetCount > 0) {
+        throw new Error(
+          'Kategori ini masih dipakai transaksi atau budget. Ubah atau hapus dulu yang memakainya.'
+        );
+      }
       await repo.remove(id);
       await refresh();
     },
-    [repo, refresh]
+    [repo, transactionRepo, budgetRepo, refresh]
   );
 
   const byType = useCallback(

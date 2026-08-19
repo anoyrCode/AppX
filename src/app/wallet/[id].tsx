@@ -28,8 +28,17 @@ export default function EditWalletScreen() {
         text: 'Hapus',
         style: 'destructive',
         onPress: async () => {
-          await removeWallet(wallet.id);
-          router.back();
+          try {
+            await removeWallet(wallet.id);
+            router.back();
+          } catch (error) {
+            // Deletion is refused when the wallet still holds transactions.
+            // Without surfacing it the button would appear to do nothing.
+            Alert.alert(
+              'Tidak bisa dihapus',
+              error instanceof Error ? error.message : 'Wallet gagal dihapus.'
+            );
+          }
         },
       },
     ]);

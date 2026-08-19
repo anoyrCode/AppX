@@ -47,6 +47,10 @@ export function createBudgetRepository(db: BaseSQLiteDatabase<any, any>) {
       db.delete(budgets).where(eq(budgets.id, id)).run();
     },
 
+    async countByCategory(categoryId: string): Promise<number> {
+      return db.select().from(budgets).where(eq(budgets.categoryId, categoryId)).all().length;
+    },
+
     /** Guards the one-budget-per-category-per-month rule. */
     async existsForCategory(categoryId: string, month: string): Promise<boolean> {
       const rows = db

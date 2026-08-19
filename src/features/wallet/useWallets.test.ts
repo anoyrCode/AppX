@@ -103,6 +103,35 @@ describe('useWallets', () => {
     expect(result.current.wallets).toHaveLength(0);
   });
 
+  it('refuses to delete a wallet that still has transactions', async () => {
+    const { result } = await renderHook(() => useWallets());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await act(async () => {
+      await result.current.createWallet({ name: 'Cash', type: 'cash', initialBalance: 100000 });
+    });
+    const walletId = result.current.wallets[0].id;
+
+    await createTransactionRepository(mockDb).create({
+      walletId,
+      categoryId: 'c1',
+      type: 'expense',
+      amount: 25000,
+      occurredAt: new Date(),
+    });
+
+    // Deleting would orphan the transaction: it would keep showing in history
+    // and in the monthly summary while no longer affecting any balance.
+    await expect(result.current.removeWallet(walletId)).rejects.toThrow(
+      'Wallet ini masih punya transaksi'
+    );
+
+    await act(async () => {
+      await result.current.refresh();
+    });
+    expect(result.current.wallets).toHaveLength(1);
+  });
+
   it('adds transaction net to the wallet starting balance', async () => {
     const { result } = await renderHook(() => useWallets());
     await waitFor(() => expect(result.current.loading).toBe(false));

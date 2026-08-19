@@ -3,6 +3,9 @@ import { drizzle } from 'drizzle-orm/better-sqlite3';
 import type { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core';
 import { renderHook, act, waitFor } from '@testing-library/react-native';
 import { runMigrations } from '../../db/migrations';
+import { wallets } from '../../db/schema';
+import { createBudgetRepository } from '../budget/budgetRepository';
+import { createTransactionRepository } from '../transaction/transactionRepository';
 import { useCategories } from './useCategories';
 
 let mockUuidCounter = 0;
@@ -83,6 +86,62 @@ describe('useCategories', () => {
     });
 
     expect(result.current.categories[0].name).toBe('Kopi Susu');
+  });
+
+  it('refuses to delete a category that is still used by a transaction', async () => {
+    const { result } = await renderHook(() => useCategories());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await act(async () => {
+      await result.current.createCategory({
+        name: 'Kopi',
+        icon: 'cafe',
+        color: '#DC2626',
+        type: 'expense',
+      });
+    });
+    const categoryId = result.current.categories[0].id;
+
+    mockDb
+      .insert(wallets)
+      .values({ id: 'w1', name: 'Cash', type: 'cash', initialBalance: 0, createdAt: new Date() })
+      .run();
+    await createTransactionRepository(mockDb).create({
+      walletId: 'w1',
+      categoryId,
+      type: 'expense',
+      amount: 25000,
+      occurredAt: new Date(),
+    });
+
+    await expect(result.current.removeCategory(categoryId)).rejects.toThrow(
+      'Kategori ini masih dipakai'
+    );
+  });
+
+  it('refuses to delete a category that still has a budget', async () => {
+    const { result } = await renderHook(() => useCategories());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await act(async () => {
+      await result.current.createCategory({
+        name: 'Kopi',
+        icon: 'cafe',
+        color: '#DC2626',
+        type: 'expense',
+      });
+    });
+    const categoryId = result.current.categories[0].id;
+
+    await createBudgetRepository(mockDb).create({
+      categoryId,
+      month: '2026-08',
+      amount: 100000,
+    });
+
+    await expect(result.current.removeCategory(categoryId)).rejects.toThrow(
+      'Kategori ini masih dipakai'
+    );
   });
 
   it('removes a category', async () => {

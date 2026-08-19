@@ -28,8 +28,16 @@ export default function EditCategoryScreen() {
         text: 'Hapus',
         style: 'destructive',
         onPress: async () => {
-          await removeCategory(category.id);
-          router.back();
+          try {
+            await removeCategory(category.id);
+            router.back();
+          } catch (error) {
+            // Deletion is refused while transactions or budgets still use it.
+            Alert.alert(
+              'Tidak bisa dihapus',
+              error instanceof Error ? error.message : 'Kategori gagal dihapus.'
+            );
+          }
         },
       },
     ]);

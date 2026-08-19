@@ -49,10 +49,19 @@ export function useWallets() {
 
   const removeWallet = useCallback(
     async (id: string) => {
+      // Deleting a wallet that still has transactions would orphan them: they
+      // would keep appearing in history and in the monthly summary while no
+      // longer counting towards any balance. Refuse instead of quietly
+      // corrupting the figures, and let the user decide what to do.
+      if ((await transactionRepo.countByWallet(id)) > 0) {
+        throw new Error(
+          'Wallet ini masih punya transaksi. Hapus atau pindahkan transaksinya dulu.'
+        );
+      }
       await walletRepo.remove(id);
       await refresh();
     },
-    [walletRepo, refresh]
+    [walletRepo, transactionRepo, refresh]
   );
 
   const totalBalance = useMemo(
