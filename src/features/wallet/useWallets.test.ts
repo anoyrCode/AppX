@@ -1,0 +1,88 @@
+import Database from 'better-sqlite3';
+import { drizzle } from 'drizzle-orm/better-sqlite3';
+import { renderHook, act, waitFor } from '@testing-library/react-native';
+import { runMigrations } from '../../db/migrations';
+import { useWallets } from './useWallets';
+
+let mockUuidCounter = 0;
+jest.mock('expo-crypto', () => ({
+  randomUUID: jest.fn(() => `wallet-uuid-${++mockUuidCounter}`),
+}));
+
+let mockDb: ReturnType<typeof drizzle>;
+jest.mock('@/db/DbProvider', () => ({
+  useDb: () => mockDb,
+}));
+
+describe('useWallets', () => {
+  beforeEach(() => {
+    mockUuidCounter = 0;
+    const sqlite = new Database(':memory:');
+    mockDb = drizzle(sqlite);
+    runMigrations(mockDb);
+  });
+
+  it('loads wallets on mount', async () => {
+    const { result } = await renderHook(() => useWallets());
+
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    expect(result.current.wallets).toEqual([]);
+  });
+
+  it('creates a wallet and refreshes the list', async () => {
+    const { result } = await renderHook(() => useWallets());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await act(async () => {
+      await result.current.createWallet({ name: 'Cash', type: 'cash', initialBalance: 100000 });
+    });
+
+    expect(result.current.wallets).toHaveLength(1);
+    expect(result.current.wallets[0].name).toBe('Cash');
+  });
+
+  it('computes total balance across wallets', async () => {
+    const { result } = await renderHook(() => useWallets());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await act(async () => {
+      await result.current.createWallet({ name: 'Cash', type: 'cash', initialBalance: 100000 });
+      await result.current.createWallet({ name: 'BCA', type: 'bank', initialBalance: 500000 });
+    });
+
+    expect(result.current.totalBalance).toBe(600000);
+  });
+
+  it('updates a wallet', async () => {
+    const { result } = await renderHook(() => useWallets());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await act(async () => {
+      await result.current.createWallet({ name: 'Cash', type: 'cash', initialBalance: 0 });
+    });
+    const walletId = result.current.wallets[0].id;
+
+    await act(async () => {
+      await result.current.updateWallet(walletId, { name: 'Dompet Tunai' });
+    });
+
+    expect(result.current.wallets[0].name).toBe('Dompet Tunai');
+  });
+
+  it('removes a wallet', async () => {
+    const { result } = await renderHook(() => useWallets());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await act(async () => {
+      await result.current.createWallet({ name: 'Cash', type: 'cash', initialBalance: 0 });
+    });
+    const walletId = result.current.wallets[0].id;
+
+    await act(async () => {
+      await result.current.removeWallet(walletId);
+    });
+
+    expect(result.current.wallets).toHaveLength(0);
+  });
+});
