@@ -1,0 +1,57 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useDb } from '@/db/DbProvider';
+import {
+  createCategoryRepository,
+  type Category,
+  type CategoryType,
+  type CreateCategoryInput,
+} from './categoryRepository';
+
+export function useCategories() {
+  const db = useDb();
+  const repo = useMemo(() => createCategoryRepository(db), [db]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const refresh = useCallback(async () => {
+    setLoading(true);
+    const all = await repo.findAll();
+    setCategories(all);
+    setLoading(false);
+  }, [repo]);
+
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
+
+  const createCategory = useCallback(
+    async (input: CreateCategoryInput) => {
+      await repo.create(input);
+      await refresh();
+    },
+    [repo, refresh]
+  );
+
+  const updateCategory = useCallback(
+    async (id: string, input: Partial<CreateCategoryInput>) => {
+      await repo.update(id, input);
+      await refresh();
+    },
+    [repo, refresh]
+  );
+
+  const removeCategory = useCallback(
+    async (id: string) => {
+      await repo.remove(id);
+      await refresh();
+    },
+    [repo, refresh]
+  );
+
+  const byType = useCallback(
+    (type: CategoryType) => categories.filter((category) => category.type === type),
+    [categories]
+  );
+
+  return { categories, loading, refresh, createCategory, updateCategory, removeCategory, byType };
+}
