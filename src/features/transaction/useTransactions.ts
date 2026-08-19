@@ -1,0 +1,51 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useDb } from '@/db/DbProvider';
+import {
+  createTransactionRepository,
+  type CreateTransactionInput,
+  type Transaction,
+} from './transactionRepository';
+
+export function useTransactions() {
+  const db = useDb();
+  const repo = useMemo(() => createTransactionRepository(db), [db]);
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const refresh = useCallback(async () => {
+    setLoading(true);
+    const all = await repo.findAll();
+    setTransactions(all);
+    setLoading(false);
+  }, [repo]);
+
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
+
+  const createTransaction = useCallback(
+    async (input: CreateTransactionInput) => {
+      await repo.create(input);
+      await refresh();
+    },
+    [repo, refresh]
+  );
+
+  const updateTransaction = useCallback(
+    async (id: string, input: Partial<CreateTransactionInput>) => {
+      await repo.update(id, input);
+      await refresh();
+    },
+    [repo, refresh]
+  );
+
+  const removeTransaction = useCallback(
+    async (id: string) => {
+      await repo.remove(id);
+      await refresh();
+    },
+    [repo, refresh]
+  );
+
+  return { transactions, loading, refresh, createTransaction, updateTransaction, removeTransaction };
+}
