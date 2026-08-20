@@ -28,10 +28,17 @@ function shiftReferenceDate(period: StatisticsPeriod, date: Date, delta: number)
   if (period === 'week') {
     return addDays(date, delta * 7);
   }
+  // Month/year periods ignore day-of-month downstream (calculateStatistics'
+  // periodRange truncates to the 1st), but addMonths' underlying
+  // Date.setMonth silently overflows into the following month when the
+  // current day-of-month doesn't exist in the target month (e.g. Oct 31 - 1
+  // month lands on Oct 1, not Sep 1). Anchor to day 1 first so the month
+  // arithmetic can't overflow.
+  const anchored = new Date(date.getFullYear(), date.getMonth(), 1);
   if (period === 'year') {
-    return addMonths(date, delta * 12);
+    return addMonths(anchored, delta * 12);
   }
-  return addMonths(date, delta);
+  return addMonths(anchored, delta);
 }
 
 export default function StatisticsScreen() {

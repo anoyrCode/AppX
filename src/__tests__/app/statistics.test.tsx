@@ -89,4 +89,54 @@ describe('Statistics screen', () => {
 
     expect(getByText('Belum ada data')).toBeTruthy();
   });
+
+  describe('month navigation at a month-end boundary', () => {
+    // Regression test for a bug where shiftReferenceDate() called addMonths()
+    // directly on the full reference date (day-of-month included).
+    // Date.setMonth silently overflows into a neighbouring month when the
+    // current day-of-month doesn't exist there (e.g. Oct 31 minus one month
+    // lands on Oct 1 — a no-op — and Oct 31 plus one month lands on Dec 1,
+    // skipping November). The previous test only asserted the date *changed*,
+    // which passed even with that bug, so it would not have caught this.
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    it('steps to the adjacent month, not the same month or a skipped one', async () => {
+      jest.useFakeTimers({
+        doNotFake: [
+          'setTimeout',
+          'clearTimeout',
+          'setInterval',
+          'clearInterval',
+          'setImmediate',
+          'clearImmediate',
+          'nextTick',
+          'hrtime',
+          'performance',
+          'queueMicrotask',
+          'requestAnimationFrame',
+          'cancelAnimationFrame',
+          'requestIdleCallback',
+          'cancelIdleCallback',
+        ],
+      });
+      // October has 31 days; both neighbouring months (Sep, Nov) have 30 —
+      // exactly the overflow condition the bug depends on.
+      jest.setSystemTime(new Date(2026, 9, 31));
+
+      const { getByTestId } = await render(<StatisticsScreen />);
+
+      await fireEvent.press(getByTestId('statistics-next-period'));
+      const nextDate = mockUseStatistics.mock.calls[mockUseStatistics.mock.calls.length - 1][1];
+      expect(nextDate.getFullYear()).toBe(2026);
+      expect(nextDate.getMonth()).toBe(10); // November — not skipped to December.
+
+      await fireEvent.press(getByTestId('statistics-previous-period'));
+      await fireEvent.press(getByTestId('statistics-previous-period'));
+      const previousDate = mockUseStatistics.mock.calls[mockUseStatistics.mock.calls.length - 1][1];
+      expect(previousDate.getFullYear()).toBe(2026);
+      expect(previousDate.getMonth()).toBe(8); // September — not stuck back in October.
+    });
+  });
 });
