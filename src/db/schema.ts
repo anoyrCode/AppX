@@ -59,3 +59,28 @@ export const goalAllocations = sqliteTable('goal_allocations', {
   occurredAt: integer('occurred_at', { mode: 'timestamp' }).notNull(),
   createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
 });
+
+export const bills = sqliteTable('bills', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  amount: real('amount').notNull(),
+  /** Tanggal jatuh tempo pertama/anchor — tidak berubah setelah dibuat. */
+  dueDate: integer('due_date', { mode: 'timestamp' }).notNull(),
+  recurrence: text('recurrence', {
+    enum: ['once', 'daily', 'weekly', 'monthly', 'yearly'],
+  }).notNull(),
+  recurrenceEndDate: integer('recurrence_end_date', { mode: 'timestamp' }),
+  maxPayments: integer('max_payments'),
+  /** Id notifikasi lokal yang sedang aktif, dipakai buat cancel/reschedule. */
+  notificationId: text('notification_id'),
+  createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
+});
+
+export const billPayments = sqliteTable('bill_payments', {
+  id: text('id').primaryKey(),
+  billId: text('bill_id')
+    .notNull()
+    .references(() => bills.id),
+  paidAt: integer('paid_at', { mode: 'timestamp' }).notNull(),
+  createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
+});
