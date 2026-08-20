@@ -5,7 +5,8 @@ import { Button } from '@/components/ui/button';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { SelectField } from '@/components/ui/select-field';
 import { TextField } from '@/components/ui/text-field';
-import { BottomTabInset, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
+import { useTabBarHeight } from '@/hooks/use-tab-bar-height';
 import { useTheme } from '@/hooks/use-theme';
 import { formatDate, startOfDay } from '@/lib/formatDate';
 import type {
@@ -57,6 +58,7 @@ export function TransactionForm({
   onDelete,
 }: TransactionFormProps) {
   const theme = useTheme();
+  const tabBarHeight = useTabBarHeight();
   const [amountText, setAmountText] = useState(initialValues?.amount ?? '');
   const [type, setType] = useState<TransactionType>(initialValues?.type ?? 'expense');
   const [categoryId, setCategoryId] = useState<string | null>(initialValues?.categoryId ?? null);
@@ -110,7 +112,7 @@ export function TransactionForm({
 
   return (
     <ScrollView
-      contentContainerStyle={styles.content}
+      contentContainerStyle={[styles.content, { paddingBottom: tabBarHeight + Spacing.four }]}
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}>
       <SegmentedControl options={TYPE_OPTIONS} value={type} onChange={handleChangeType} />
@@ -209,7 +211,7 @@ export function TransactionForm({
 }
 
 const styles = StyleSheet.create({
-  content: { gap: Spacing.three, paddingBottom: BottomTabInset + Spacing.four },
+  content: { gap: Spacing.three },
   amountBlock: { gap: Spacing.one },
   amountLabel: { fontSize: 13, fontWeight: '600' },
   amountInput: { fontSize: 28, fontWeight: '700', textAlign: 'center' },

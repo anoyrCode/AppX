@@ -105,5 +105,11 @@ export const Spacing = {
   six: 64,
 } as const;
 
-export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;
+/**
+ * Tab bar height before the device's safe-area-bottom inset. This is the
+ * single source of truth for that number — `app-tabs.tsx` uses it to size the
+ * real navigator, and `useTabBarHeight()` uses the same constant so scroll
+ * content padding can never drift out of sync with the actual bar again.
+ */
+export const TAB_BAR_BASE_HEIGHT = 54;
 export const MaxContentWidth = 800;

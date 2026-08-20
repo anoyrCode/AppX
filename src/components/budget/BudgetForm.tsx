@@ -5,7 +5,8 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { SelectField } from '@/components/ui/select-field';
 import { TextField } from '@/components/ui/text-field';
-import { BottomTabInset, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
+import { useTabBarHeight } from '@/hooks/use-tab-bar-height';
 import { useTheme } from '@/hooks/use-theme';
 
 export interface BudgetFormCategory {
@@ -40,6 +41,7 @@ export function BudgetForm({
   onDelete,
 }: BudgetFormProps) {
   const theme = useTheme();
+  const tabBarHeight = useTabBarHeight();
   const [categoryId, setCategoryId] = useState<string | null>(initialValues?.categoryId ?? null);
   const [amountText, setAmountText] = useState(initialValues?.amount ?? '');
   const [error, setError] = useState<string | null>(null);
@@ -60,7 +62,7 @@ export function BudgetForm({
 
   return (
     <ScrollView
-      contentContainerStyle={styles.content}
+      contentContainerStyle={[styles.content, { paddingBottom: tabBarHeight + Spacing.four }]}
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}>
       {lockCategory ? (
@@ -116,7 +118,7 @@ export function BudgetForm({
 }
 
 const styles = StyleSheet.create({
-  content: { gap: Spacing.three, paddingBottom: BottomTabInset + Spacing.four },
+  content: { gap: Spacing.three },
   lockedCategory: { gap: 2 },
   lockedLabel: { fontSize: 13, fontWeight: '600' },
   lockedValue: { fontSize: 16, fontWeight: '600' },

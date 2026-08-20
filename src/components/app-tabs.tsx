@@ -1,12 +1,18 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Radius } from '@/constants/theme';
+import { Radius, TAB_BAR_BASE_HEIGHT } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 export default function AppTabs() {
   const theme = useTheme();
+  // A fixed tabBarStyle.height opts out of React Navigation's automatic
+  // safe-area handling, so devices with on-screen nav buttons/gesture bars
+  // end up with the tab bar pressed right up against system UI. Add the
+  // inset back in manually.
+  const insets = useSafeAreaInsets();
 
   return (
     <Tabs
@@ -17,8 +23,8 @@ export default function AppTabs() {
         tabBarStyle: {
           backgroundColor: theme.surface,
           borderTopColor: theme.border,
-          height: 62,
-          paddingBottom: 8,
+          height: TAB_BAR_BASE_HEIGHT + insets.bottom,
+          paddingBottom: 8 + insets.bottom,
           paddingTop: 8,
         },
         tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },

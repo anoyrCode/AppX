@@ -7,14 +7,16 @@ import { Screen } from '@/components/ui/screen';
 import { ScreenHeader } from '@/components/ui/screen-header';
 import { ListState } from '@/components/ui/list-state';
 import { WalletListItem } from '@/components/wallet/WalletListItem';
-import { BottomTabInset, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import { useWallets } from '@/features/wallet/useWallets';
+import { useTabBarHeight } from '@/hooks/use-tab-bar-height';
 import { useTheme } from '@/hooks/use-theme';
 import { formatCurrency } from '@/lib/formatCurrency';
 import type { Wallet } from '@/features/wallet/walletRepository';
 
 export default function WalletScreen() {
   const theme = useTheme();
+  const tabBarHeight = useTabBarHeight();
   const { wallets, loading, totalBalance } = useWallets();
 
   const handlePressWallet = (wallet: Wallet) => {
@@ -30,7 +32,7 @@ export default function WalletScreen() {
         keyExtractor={(wallet) => wallet.id}
         renderItem={({ item }) => <WalletListItem wallet={item} onPress={handlePressWallet} />}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.listContent}
+        contentContainerStyle={[styles.listContent, { paddingBottom: tabBarHeight + Spacing.four }]}
         ListHeaderComponent={
           <Card style={styles.totalCard}>
             <Text style={[styles.totalLabel, { color: theme.textSecondary }]}>Total Balance</Text>
@@ -72,7 +74,6 @@ export default function WalletScreen() {
 const styles = StyleSheet.create({
   listContent: {
     gap: Spacing.two,
-    paddingBottom: BottomTabInset + Spacing.four,
   },
   totalCard: {
     alignItems: 'center',

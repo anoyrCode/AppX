@@ -5,8 +5,9 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/ui/button';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { TextField } from '@/components/ui/text-field';
-import { BottomTabInset, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { CATEGORY_COLORS, CATEGORY_ICONS, withAlpha } from '@/features/category/categoryOptions';
+import { useTabBarHeight } from '@/hooks/use-tab-bar-height';
 import { useTheme } from '@/hooks/use-theme';
 import type { CategoryType, CreateCategoryInput } from '@/features/category/categoryRepository';
 
@@ -31,6 +32,7 @@ export interface CategoryFormProps {
 
 export function CategoryForm({ initialValues, submitLabel, onSubmit, onDelete }: CategoryFormProps) {
   const theme = useTheme();
+  const tabBarHeight = useTabBarHeight();
   const [name, setName] = useState(initialValues?.name ?? '');
   const [icon, setIcon] = useState(initialValues?.icon ?? CATEGORY_ICONS[0]);
   const [color, setColor] = useState(initialValues?.color ?? CATEGORY_COLORS[0]);
@@ -48,7 +50,7 @@ export function CategoryForm({ initialValues, submitLabel, onSubmit, onDelete }:
 
   return (
     <ScrollView
-      contentContainerStyle={styles.content}
+      contentContainerStyle={[styles.content, { paddingBottom: tabBarHeight + Spacing.four }]}
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}>
       <View style={styles.preview}>
@@ -142,7 +144,7 @@ export function CategoryForm({ initialValues, submitLabel, onSubmit, onDelete }:
 }
 
 const styles = StyleSheet.create({
-  content: { gap: Spacing.three, paddingBottom: BottomTabInset + Spacing.four },
+  content: { gap: Spacing.three },
   preview: { alignItems: 'center', gap: Spacing.two, paddingVertical: Spacing.two },
   previewBadge: {
     width: 64,

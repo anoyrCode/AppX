@@ -8,8 +8,9 @@ import { Button } from '@/components/ui/button';
 import { Screen } from '@/components/ui/screen';
 import { ScreenHeader } from '@/components/ui/screen-header';
 import { SegmentedControl } from '@/components/ui/segmented-control';
-import { BottomTabInset, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import { useCategories } from '@/features/category/useCategories';
+import { useTabBarHeight } from '@/hooks/use-tab-bar-height';
 import { useTheme } from '@/hooks/use-theme';
 import type { Category, CategoryType } from '@/features/category/categoryRepository';
 
@@ -20,6 +21,7 @@ const TYPE_OPTIONS: { value: CategoryType; label: string }[] = [
 
 export default function CategoryScreen() {
   const theme = useTheme();
+  const tabBarHeight = useTabBarHeight();
   const { byType, loading } = useCategories();
   const [type, setType] = useState<CategoryType>('expense');
 
@@ -46,7 +48,7 @@ export default function CategoryScreen() {
         keyExtractor={(category) => category.id}
         renderItem={({ item }) => <CategoryListItem category={item} onPress={handlePressCategory} />}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.listContent}
+        contentContainerStyle={[styles.listContent, { paddingBottom: tabBarHeight + Spacing.four }]}
         ListEmptyComponent={
           <ListState
             loading={loading}
@@ -76,6 +78,6 @@ export default function CategoryScreen() {
 
 const styles = StyleSheet.create({
   switch: { paddingBottom: Spacing.three },
-  listContent: { gap: Spacing.two, paddingBottom: BottomTabInset + Spacing.four },
+  listContent: { gap: Spacing.two },
   addButton: { marginTop: Spacing.two },
 });

@@ -9,12 +9,13 @@ import { ListState } from '@/components/ui/list-state';
 import { ProgressBar } from '@/components/ui/progress-bar';
 import { Screen } from '@/components/ui/screen';
 import { StatTile } from '@/components/ui/stat-tile';
-import { BottomTabInset, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import { useBudgets } from '@/features/budget/useBudgets';
 import { useCategories } from '@/features/category/useCategories';
 import { summariseTransactions } from '@/features/transaction/summariseTransactions';
 import { useTransactions } from '@/features/transaction/useTransactions';
 import { useWallets } from '@/features/wallet/useWallets';
+import { useTabBarHeight } from '@/hooks/use-tab-bar-height';
 import { useTheme } from '@/hooks/use-theme';
 import { formatCurrency } from '@/lib/formatCurrency';
 import { greetingForHour } from '@/lib/greeting';
@@ -26,6 +27,7 @@ const RECENT_LIMIT = 5;
 
 export default function HomeScreen() {
   const theme = useTheme();
+  const tabBarHeight = useTabBarHeight();
   const { totalBalance } = useWallets();
   const { transactions, loading } = useTransactions();
   const { categories } = useCategories();
@@ -56,7 +58,9 @@ export default function HomeScreen() {
 
   return (
     <Screen>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={[styles.content, { paddingBottom: tabBarHeight + Spacing.four }]}>
         <Text style={[styles.greeting, { color: theme.text }]}>
           {greetingForHour(new Date().getHours())}
         </Text>
@@ -167,7 +171,6 @@ const styles = StyleSheet.create({
   content: {
     gap: Spacing.three,
     paddingTop: Spacing.two,
-    paddingBottom: BottomTabInset + Spacing.four,
   },
   greeting: { fontSize: 22, fontWeight: '700', letterSpacing: -0.4 },
   balanceCard: { gap: Spacing.one, paddingVertical: Spacing.four },

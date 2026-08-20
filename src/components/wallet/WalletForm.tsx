@@ -3,7 +3,8 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
 import { TextField } from '@/components/ui/text-field';
-import { BottomTabInset, Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
+import { useTabBarHeight } from '@/hooks/use-tab-bar-height';
 import { useTheme } from '@/hooks/use-theme';
 import type { CreateWalletInput, WalletType } from '@/features/wallet/walletRepository';
 
@@ -29,6 +30,7 @@ export interface WalletFormProps {
 
 export function WalletForm({ initialValues, submitLabel, onSubmit, onDelete }: WalletFormProps) {
   const theme = useTheme();
+  const tabBarHeight = useTabBarHeight();
   const [name, setName] = useState(initialValues?.name ?? '');
   const [type, setType] = useState<WalletType>(initialValues?.type ?? 'cash');
   const [balanceText, setBalanceText] = useState(initialValues?.initialBalance ?? '0');
@@ -54,7 +56,7 @@ export function WalletForm({ initialValues, submitLabel, onSubmit, onDelete }: W
 
   return (
     <ScrollView
-      contentContainerStyle={styles.content}
+      contentContainerStyle={[styles.content, { paddingBottom: tabBarHeight + Spacing.four }]}
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}>
       <TextField
@@ -119,7 +121,6 @@ export function WalletForm({ initialValues, submitLabel, onSubmit, onDelete }: W
 const styles = StyleSheet.create({
   content: {
     gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.four,
   },
   label: { fontSize: 13, fontWeight: '600' },
   typeGroup: { gap: Spacing.two },

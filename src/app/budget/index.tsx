@@ -10,9 +10,10 @@ import { Card } from '@/components/ui/card';
 import { ProgressBar } from '@/components/ui/progress-bar';
 import { Screen } from '@/components/ui/screen';
 import { ScreenHeader } from '@/components/ui/screen-header';
-import { BottomTabInset, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import { useBudgets } from '@/features/budget/useBudgets';
 import { useCategories } from '@/features/category/useCategories';
+import { useTabBarHeight } from '@/hooks/use-tab-bar-height';
 import { useTheme } from '@/hooks/use-theme';
 import { formatCurrency } from '@/lib/formatCurrency';
 import { formatMonthKey, monthKey, shiftMonthKey } from '@/lib/month';
@@ -20,6 +21,7 @@ import type { BudgetProgress } from '@/features/budget/calculateBudgetProgress';
 
 export default function BudgetScreen() {
   const theme = useTheme();
+  const tabBarHeight = useTabBarHeight();
   const [month, setMonth] = useState(() => monthKey(new Date()));
   const { progress, loading, totalBudget, totalSpent, totalRemaining } = useBudgets(month);
   const { categories } = useCategories();
@@ -68,7 +70,7 @@ export default function BudgetScreen() {
         data={progress}
         keyExtractor={(item) => item.budget.id}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.listContent}
+        contentContainerStyle={[styles.listContent, { paddingBottom: tabBarHeight + Spacing.four }]}
         // Green hero card, matching mockup layar 17.
         ListHeaderComponent={
           <Card style={[styles.totalCard, { backgroundColor: theme.primary }]}>
@@ -140,7 +142,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   monthLabel: { fontSize: 15, fontWeight: '600', minWidth: 130, textAlign: 'center' },
-  listContent: { gap: Spacing.two, paddingBottom: BottomTabInset + Spacing.four },
+  listContent: { gap: Spacing.two },
   totalCard: { gap: Spacing.two, marginBottom: Spacing.one, paddingVertical: Spacing.four },
   totalLabel: { color: '#FFFFFFCC', fontSize: 13, fontWeight: '500' },
   totalAmount: { color: '#FFFFFF', fontSize: 28, fontWeight: '700', letterSpacing: -0.6 },
