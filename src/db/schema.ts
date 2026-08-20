@@ -38,3 +38,24 @@ export const transactions = sqliteTable('transactions', {
   occurredAt: integer('occurred_at', { mode: 'timestamp' }).notNull(),
   createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
 });
+
+export const goals = sqliteTable('goals', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  targetAmount: real('target_amount').notNull(),
+  /** Opsional — tidak semua goal punya deadline (mis. "Emergency Fund"). */
+  targetDate: integer('target_date', { mode: 'timestamp' }),
+  priority: text('priority', { enum: ['low', 'medium', 'high'] }).notNull(),
+  createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
+});
+
+export const goalAllocations = sqliteTable('goal_allocations', {
+  id: text('id').primaryKey(),
+  goalId: text('goal_id')
+    .notNull()
+    .references(() => goals.id),
+  /** Positif = setor, negatif = tarik (FR-6: ditandai user, bukan dari wallet). */
+  amount: real('amount').notNull(),
+  occurredAt: integer('occurred_at', { mode: 'timestamp' }).notNull(),
+  createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
+});
