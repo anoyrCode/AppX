@@ -1,0 +1,174 @@
+import Database from 'better-sqlite3';
+import { drizzle } from 'drizzle-orm/better-sqlite3';
+import type { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core';
+import { renderHook, act, waitFor } from '@testing-library/react-native';
+import { runMigrations } from '../../db/migrations';
+import { useBills } from './useBills';
+
+let mockUuidCounter = 0;
+jest.mock('expo-crypto', () => ({
+  randomUUID: jest.fn(() => `bill-uuid-${++mockUuidCounter}`),
+}));
+
+let mockNotificationCounter = 0;
+// Each mock's own implementation takes a rest parameter so its inferred type
+// accepts the spread call below (a zero-arg jest.fn() can't be spread into).
+const mockScheduleNotificationAsync = jest.fn((..._args: unknown[]) =>
+  Promise.resolve(`notif-${++mockNotificationCounter}`)
+);
+const mockCancelScheduledNotificationAsync = jest.fn((..._args: unknown[]) => Promise.resolve());
+jest.mock('expo-notifications', () => ({
+  requestPermissionsAsync: jest.fn(() => Promise.resolve()),
+  setNotificationChannelAsync: jest.fn(() => Promise.resolve()),
+  scheduleNotificationAsync: (...args: unknown[]) => mockScheduleNotificationAsync(...args),
+  cancelScheduledNotificationAsync: (...args: unknown[]) => mockCancelScheduledNotificationAsync(...args),
+  SchedulableTriggerInputTypes: { DATE: 'date' },
+  AndroidImportance: { MAX: 5 },
+}));
+
+let mockDb: BaseSQLiteDatabase<any, any>;
+jest.mock('@/db/DbProvider', () => ({
+  useDb: () => mockDb,
+}));
+
+// The hook reloads on screen focus; outside a navigator that hook would throw,
+// so stand in a version that simply runs the callback like a mount effect.
+jest.mock('expo-router', () => ({
+  useFocusEffect: (callback: () => void) => {
+    require('react').useEffect(callback, [callback]);
+  },
+}));
+
+describe('useBills', () => {
+  beforeEach(() => {
+    mockUuidCounter = 0;
+    mockNotificationCounter = 0;
+    mockScheduleNotificationAsync.mockClear();
+    mockCancelScheduledNotificationAsync.mockClear();
+    const sqlite = new Database(':memory:');
+    mockDb = drizzle(sqlite);
+    runMigrations(mockDb);
+  });
+
+  it('creates a bill and schedules a reminder', async () => {
+    const { result } = await renderHook(() => useBills());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await act(async () => {
+      await result.current.createBill({
+        name: 'Listrik PLN',
+        amount: 350000,
+        dueDate: new Date(2026, 8, 24),
+        recurrence: 'once',
+        recurrenceEndDate: null,
+        maxPayments: null,
+      });
+    });
+
+    expect(mockScheduleNotificationAsync).toHaveBeenCalledTimes(1);
+    expect(result.current.progress).toHaveLength(1);
+    expect(result.current.progress[0].status).toBe('upcoming');
+  });
+
+  it('marks a bill paid, cancels the old reminder, and advances a recurring bill to the next cycle', async () => {
+    const { result } = await renderHook(() => useBills());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await act(async () => {
+      await result.current.createBill({
+        name: 'Internet Indihome',
+        amount: 300000,
+        dueDate: new Date(2026, 7, 1),
+        recurrence: 'monthly',
+        recurrenceEndDate: null,
+        maxPayments: null,
+      });
+    });
+    const billId = result.current.progress[0].bill.id;
+
+    await act(async () => {
+      await result.current.markPaid(billId);
+    });
+
+    expect(mockCancelScheduledNotificationAsync).toHaveBeenCalledTimes(1);
+    expect(mockScheduleNotificationAsync).toHaveBeenCalledTimes(2);
+    expect(result.current.progress[0].paymentsCount).toBe(1);
+    expect(result.current.progress[0].nextDueDate.getMonth()).toBe(8);
+  });
+
+  it('stops scheduling once max payments is reached', async () => {
+    const { result } = await renderHook(() => useBills());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await act(async () => {
+      await result.current.createBill({
+        name: 'Cicilan Motor',
+        amount: 1500000,
+        dueDate: new Date(2026, 7, 1),
+        recurrence: 'monthly',
+        recurrenceEndDate: null,
+        maxPayments: 1,
+      });
+    });
+    const billId = result.current.progress[0].bill.id;
+
+    await act(async () => {
+      await result.current.markPaid(billId);
+    });
+
+    expect(result.current.progress[0].status).toBe('paid');
+    expect(result.current.progress[0].recurrenceEnded).toBe(true);
+    // First schedule on create, no second schedule since the series is done.
+    expect(mockScheduleNotificationAsync).toHaveBeenCalledTimes(1);
+    expect(mockCancelScheduledNotificationAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it('cancels the reminder when a bill is removed', async () => {
+    const { result } = await renderHook(() => useBills());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await act(async () => {
+      await result.current.createBill({
+        name: 'Air PDAM',
+        amount: 20000,
+        dueDate: new Date(2026, 8, 6),
+        recurrence: 'once',
+        recurrenceEndDate: null,
+        maxPayments: null,
+      });
+    });
+    const billId = result.current.progress[0].bill.id;
+
+    await act(async () => {
+      await result.current.removeBill(billId);
+    });
+
+    expect(mockCancelScheduledNotificationAsync).toHaveBeenCalledTimes(1);
+    expect(result.current.progress).toHaveLength(0);
+  });
+
+  it('reschedules the reminder when a bill is edited', async () => {
+    const { result } = await renderHook(() => useBills());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await act(async () => {
+      await result.current.createBill({
+        name: 'Air PDAM',
+        amount: 20000,
+        dueDate: new Date(2026, 8, 6),
+        recurrence: 'once',
+        recurrenceEndDate: null,
+        maxPayments: null,
+      });
+    });
+    const billId = result.current.progress[0].bill.id;
+
+    await act(async () => {
+      await result.current.updateBill(billId, { amount: 25000 });
+    });
+
+    expect(mockCancelScheduledNotificationAsync).toHaveBeenCalledTimes(1);
+    expect(mockScheduleNotificationAsync).toHaveBeenCalledTimes(2);
+    expect(result.current.progress[0].bill.amount).toBe(25000);
+  });
+});
