@@ -10,12 +10,14 @@ export function useStatistics(period: StatisticsPeriod, referenceDate: Date) {
   const [data, setData] = useState<StatisticsData | null>(null);
   const [loading, setLoading] = useState(true);
 
+  const referenceTime = referenceDate.getTime();
+
   const refresh = useCallback(async () => {
     setLoading(true);
     const transactions = await transactionRepo.findAll();
-    setData(calculateStatistics(transactions, period, referenceDate));
+    setData(calculateStatistics(transactions, period, new Date(referenceTime)));
     setLoading(false);
-  }, [transactionRepo, period, referenceDate]);
+  }, [transactionRepo, period, referenceTime]);
 
   // Tab screens stay mounted, so reload on focus rather than only on mount —
   // otherwise this data goes stale as soon as another screen changes it.

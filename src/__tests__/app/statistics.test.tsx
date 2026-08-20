@@ -8,24 +8,29 @@ jest.mock('@/features/statistics/useStatistics', () => ({
   useStatistics: (period: string, date: Date) => mockUseStatistics(period, date),
 }));
 
+const mockUseCategories = jest.fn();
+
 jest.mock('@/features/category/useCategories', () => ({
-  useCategories: () => ({
-    categories: [
-      {
-        id: 'c1',
-        name: 'Food & Drink',
-        icon: 'restaurant',
-        color: '#1F9D55',
-        type: 'expense',
-        createdAt: new Date(),
-      },
-    ],
-  }),
+  useCategories: () => mockUseCategories(),
 }));
 
 describe('Statistics screen', () => {
   beforeEach(() => {
     mockUseStatistics.mockReset();
+    mockUseCategories.mockReset();
+    mockUseCategories.mockReturnValue({
+      categories: [
+        {
+          id: 'c1',
+          name: 'Food & Drink',
+          icon: 'restaurant',
+          color: '#1F9D55',
+          type: 'expense',
+          createdAt: new Date(),
+        },
+      ],
+      loading: false,
+    });
     mockUseStatistics.mockReturnValue({
       loading: false,
       data: {
@@ -71,6 +76,23 @@ describe('Statistics screen', () => {
 
     const laterDate = mockUseStatistics.mock.calls[mockUseStatistics.mock.calls.length - 1][1];
     expect(laterDate.getTime()).not.toBe(initialDate.getTime());
+  });
+
+  it('falls back to "Kategori terhapus" for a category that no longer exists', async () => {
+    mockUseStatistics.mockReturnValue({
+      loading: false,
+      data: {
+        periodLabel: 'Mei 2026',
+        income: 0,
+        expense: 500000,
+        buckets: [],
+        categorySpending: [{ categoryId: 'deleted-category', amount: 500000, percent: 100 }],
+      },
+    });
+
+    const { getByText } = await render(<StatisticsScreen />);
+
+    expect(getByText('Kategori terhapus')).toBeTruthy();
   });
 
   it('shows an empty state when there is no data for the period', async () => {

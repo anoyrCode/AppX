@@ -80,4 +80,18 @@ describe('useStatistics', () => {
 
     await waitFor(() => expect(result.current.data?.expense).toBe(0));
   });
+
+  it('settles without looping when the caller passes a freshly-constructed Date every render', async () => {
+    // Regression test: a caller building `new Date()` inline on every render
+    // (rather than hoisting/memoizing it) used to get a new `refresh`
+    // identity every render because the hook depended on `referenceDate` by
+    // object identity, not value — which re-fired useFocusEffect's `[refresh]`
+    // dep and looped renders forever. Depending on referenceDate.getTime()
+    // instead closes the hazard. If this hangs/times out, the bug is back.
+    const { result } = await renderHook(() => useStatistics('month', new Date()));
+
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    expect(result.current.data).not.toBeNull();
+  });
 });

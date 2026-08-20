@@ -5,7 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { CategorySpendingRow } from '@/components/statistics/CategorySpendingRow';
 import { BarChart } from '@/components/ui/bar-chart';
 import { Card } from '@/components/ui/card';
-import { EmptyState } from '@/components/ui/empty-state';
+import { ListState } from '@/components/ui/list-state';
 import { Screen } from '@/components/ui/screen';
 import { ScreenHeader } from '@/components/ui/screen-header';
 import { SegmentedControl } from '@/components/ui/segmented-control';
@@ -47,7 +47,7 @@ export default function StatisticsScreen() {
   const [period, setPeriod] = useState<StatisticsPeriod>('month');
   const [referenceDate, setReferenceDate] = useState(() => new Date());
   const { data, loading } = useStatistics(period, referenceDate);
-  const { categories } = useCategories();
+  const { categories, loading: categoriesLoading } = useCategories();
 
   const categoryById = useMemo(
     () => new Map(categories.map((category) => [category.id, category])),
@@ -59,7 +59,8 @@ export default function StatisticsScreen() {
     setReferenceDate(new Date());
   };
 
-  const isEmpty = !loading && data !== null && data.income === 0 && data.expense === 0;
+  const isLoading = loading || categoriesLoading || data === null;
+  const isEmpty = !isLoading && data !== null && data.income === 0 && data.expense === 0;
 
   return (
     <Screen>
@@ -90,8 +91,9 @@ export default function StatisticsScreen() {
           </Pressable>
         </View>
 
-        {isEmpty ? (
-          <EmptyState
+        {isLoading || isEmpty || !data ? (
+          <ListState
+            loading={isLoading}
             icon="stats-chart-outline"
             title="Belum ada data"
             body="Belum ada transaksi tercatat pada periode ini."
@@ -138,7 +140,7 @@ export default function StatisticsScreen() {
                 </Text>
               ) : (
                 <View style={styles.categoryList}>
-                  {data!.categorySpending.map((entry) => {
+                  {data.categorySpending.map((entry) => {
                     const category = categoryById.get(entry.categoryId);
                     return (
                       <CategorySpendingRow
