@@ -51,7 +51,8 @@ describe('useStatistics', () => {
       occurredAt: new Date(2026, 4, 10),
     });
 
-    const { result } = await renderHook(() => useStatistics('month', new Date(2026, 4, 15)));
+    const referenceDate = new Date(2026, 4, 15);
+    const { result } = await renderHook(() => useStatistics('month', referenceDate));
 
     await waitFor(() => expect(result.current.loading).toBe(false));
 
