@@ -16,6 +16,11 @@ export default function AppTabs() {
 
   return (
     <Tabs
+      // Default "firstRoute" behavior always sends back-navigation to Home
+      // regardless of which tab you actually came from — e.g. Settings ->
+      // Bills -> back would land on Home instead of Settings. "history"
+      // returns to whichever tab was actually visited previously.
+      backBehavior="history"
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: theme.primary,
