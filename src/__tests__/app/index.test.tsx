@@ -91,7 +91,7 @@ describe('Home dashboard', () => {
 
     await fireEvent.press(getByTestId('home-see-all-transactions'));
 
-    expect(mockPush).toHaveBeenCalledWith('/transaction/index');
+    expect(mockPush).toHaveBeenCalledWith('/transaction');
   });
 
   it('opens the budget screen from the summary card', async () => {
@@ -99,6 +99,6 @@ describe('Home dashboard', () => {
 
     await fireEvent.press(getByTestId('home-budget-card'));
 
-    expect(mockPush).toHaveBeenCalledWith('/budget/index');
+    expect(mockPush).toHaveBeenCalledWith('/budget');
   });
 });

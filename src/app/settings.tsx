@@ -20,7 +20,7 @@ export default function SettingsScreen() {
         <Pressable
           testID="settings-transaction-link"
           accessibilityRole="button"
-          onPress={() => router.push('/transaction/index')}
+          onPress={() => router.push('/transaction')}
           style={({ pressed }) => pressed && styles.pressed}>
           <Card style={styles.row}>
             <IconBadge name="receipt-outline" />
@@ -37,7 +37,7 @@ export default function SettingsScreen() {
         <Pressable
           testID="settings-category-link"
           accessibilityRole="button"
-          onPress={() => router.push('/category/index')}
+          onPress={() => router.push('/category')}
           style={({ pressed }) => pressed && styles.pressed}>
           <Card style={styles.row}>
             <IconBadge name="pricetags-outline" />
@@ -54,7 +54,7 @@ export default function SettingsScreen() {
         <Pressable
           testID="settings-goals-link"
           accessibilityRole="button"
-          onPress={() => router.push('/goals/index')}
+          onPress={() => router.push('/goals')}
           style={({ pressed }) => pressed && styles.pressed}>
           <Card style={styles.row}>
             <IconBadge name="flag-outline" />
@@ -71,7 +71,7 @@ export default function SettingsScreen() {
         <Pressable
           testID="settings-bills-link"
           accessibilityRole="button"
-          onPress={() => router.push('/bills/index')}
+          onPress={() => router.push('/bills')}
           style={({ pressed }) => pressed && styles.pressed}>
           <Card style={styles.row}>
             <IconBadge name="calendar-outline" />

@@ -91,7 +91,7 @@ export default function HomeScreen() {
         <Pressable
           testID="home-budget-card"
           accessibilityRole="button"
-          onPress={() => router.push('/budget/index')}>
+          onPress={() => router.push('/budget')}>
           <Card style={styles.budgetCard}>
             <View style={styles.budgetHeader}>
               <Text style={[styles.sectionTitle, { color: theme.text }]}>Budget bulan ini</Text>
@@ -128,7 +128,7 @@ export default function HomeScreen() {
           <Pressable
             testID="home-see-all-transactions"
             accessibilityRole="button"
-            onPress={() => router.push('/transaction/index')}
+            onPress={() => router.push('/transaction')}
             style={styles.seeAll}>
             <Text style={[styles.seeAllLabel, { color: theme.primary }]}>Lihat semua</Text>
             <Ionicons name="chevron-forward" size={14} color={theme.primary} />
