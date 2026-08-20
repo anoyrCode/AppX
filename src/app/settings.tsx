@@ -67,6 +67,23 @@ export default function SettingsScreen() {
             <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
           </Card>
         </Pressable>
+
+        <Pressable
+          testID="settings-bills-link"
+          accessibilityRole="button"
+          onPress={() => router.push('/bills/index')}
+          style={({ pressed }) => pressed && styles.pressed}>
+          <Card style={styles.row}>
+            <IconBadge name="calendar-outline" />
+            <View style={styles.rowText}>
+              <Text style={[styles.rowTitle, { color: theme.text }]}>Bills</Text>
+              <Text style={[styles.rowSubtitle, { color: theme.textSecondary }]}>
+                Kelola tagihan berulang dan pengingatnya
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
+          </Card>
+        </Pressable>
       </View>
     </Screen>
   );
