@@ -20,3 +20,10 @@ export function addMonths(date: Date, months: number): Date {
   copy.setMonth(copy.getMonth() + months);
   return copy;
 }
+
+/** Steps a date forward by whole days. */
+export function addDays(date: Date, days: number): Date {
+  const copy = new Date(date);
+  copy.setDate(copy.getDate() + days);
+  return copy;
+}

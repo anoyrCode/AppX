@@ -1,4 +1,4 @@
-import { addMonths, formatDate, startOfDay } from './formatDate';
+import { addDays, addMonths, formatDate, startOfDay } from './formatDate';
 
 describe('formatDate', () => {
   it('formats a date in Indonesian short form', () => {
@@ -23,5 +23,13 @@ describe('addMonths', () => {
     expect(result.getFullYear()).toBe(2026);
     expect(result.getMonth()).toBe(10);
     expect(result.getDate()).toBe(19);
+  });
+});
+
+describe('addDays', () => {
+  it('adds whole days to a date', () => {
+    const result = addDays(new Date(2026, 7, 19), 5);
+
+    expect(result.getDate()).toBe(24);
   });
 });
