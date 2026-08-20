@@ -40,6 +40,13 @@
         {
           "useSQLCipher": true
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/icon.png",
+          "color": "#1F9D55"
+        }
       ]
     ],
     "experiments": {
