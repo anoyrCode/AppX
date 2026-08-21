@@ -71,6 +71,11 @@
     },
     "setupFiles": [
       "<rootDir>/jest.setup.js"
+    ],
+    "testPathIgnorePatterns": [
+      "/node_modules/",
+      "<rootDir>/.claude/worktrees/",
+      "<rootDir>/worktrees/"
     ]
   }
 }
