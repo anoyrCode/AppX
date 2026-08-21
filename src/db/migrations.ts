@@ -66,6 +66,23 @@ export const MIGRATIONS: string[] = [
     paid_at INTEGER NOT NULL,
     created_at INTEGER NOT NULL
   )`,
+  `CREATE TABLE IF NOT EXISTS tasks (
+    id TEXT PRIMARY KEY,
+    title TEXT NOT NULL,
+    due_date INTEGER NOT NULL,
+    priority TEXT NOT NULL,
+    recurrence TEXT NOT NULL,
+    recurrence_end_date INTEGER,
+    max_occurrences INTEGER,
+    notification_id TEXT,
+    created_at INTEGER NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS task_completions (
+    id TEXT PRIMARY KEY,
+    task_id TEXT NOT NULL REFERENCES tasks(id),
+    completed_at INTEGER NOT NULL,
+    created_at INTEGER NOT NULL
+  )`,
 ];
 
 export function runMigrations(db: BaseSQLiteDatabase<any, any>) {
