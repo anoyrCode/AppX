@@ -1,0 +1,115 @@
+const mockFileWrite = jest.fn();
+const mockShareAsync = jest.fn((..._args: unknown[]) => Promise.resolve());
+let capturedFileArgs: unknown[] = [];
+
+jest.mock('expo-file-system', () => ({
+  File: class {
+    uri: string;
+    constructor(...args: unknown[]) {
+      capturedFileArgs = args;
+      this.uri = 'file:///mock/appx-backup.json';
+    }
+    write(content: string) {
+      mockFileWrite(content);
+    }
+  },
+  Paths: { document: 'file:///mock/documents/' },
+}));
+jest.mock('expo-sharing', () => ({
+  shareAsync: (...args: unknown[]) => mockShareAsync(...args),
+}));
+
+let mockUuidCounter = 0;
+jest.mock('expo-crypto', () => ({
+  randomUUID: jest.fn(() => `uuid-${++mockUuidCounter}`),
+}));
+
+import Database from 'better-sqlite3';
+import { drizzle } from 'drizzle-orm/better-sqlite3';
+import { runMigrations } from '../../db/migrations';
+import { createWalletRepository } from '../wallet/walletRepository';
+import { createCategoryRepository } from '../category/categoryRepository';
+import { buildExportSnapshot, exportDataToFile } from './exportData';
+
+describe('buildExportSnapshot', () => {
+  function setup() {
+    const sqlite = new Database(':memory:');
+    const db = drizzle(sqlite);
+    runMigrations(db);
+    return db;
+  }
+
+  it('includes every table, empty arrays when there is no data', async () => {
+    const db = setup();
+
+    const snapshot = await buildExportSnapshot(db);
+
+    expect(snapshot.version).toBe(1);
+    expect(snapshot.data.wallets).toEqual([]);
+    expect(snapshot.data.categories).toEqual([]);
+    expect(snapshot.data.transactions).toEqual([]);
+    expect(snapshot.data.budgets).toEqual([]);
+    expect(snapshot.data.goals).toEqual([]);
+    expect(snapshot.data.goalAllocations).toEqual([]);
+    expect(snapshot.data.bills).toEqual([]);
+    expect(snapshot.data.billPayments).toEqual([]);
+    expect(snapshot.data.tasks).toEqual([]);
+    expect(snapshot.data.taskCompletions).toEqual([]);
+  });
+
+  it('includes real rows with their original id preserved', async () => {
+    const db = setup();
+    const wallet = await createWalletRepository(db).create({
+      name: 'Cash',
+      type: 'cash',
+      initialBalance: 100000,
+    });
+    await createCategoryRepository(db).create({
+      name: 'Food',
+      icon: 'restaurant',
+      color: '#1F9D55',
+      type: 'expense',
+    });
+
+    const snapshot = await buildExportSnapshot(db);
+
+    expect(snapshot.data.wallets).toHaveLength(1);
+    expect(snapshot.data.wallets[0].id).toBe(wallet.id);
+    expect(snapshot.data.categories).toHaveLength(1);
+  });
+});
+
+describe('exportDataToFile', () => {
+  beforeEach(() => {
+    mockFileWrite.mockClear();
+    mockShareAsync.mockClear();
+    capturedFileArgs = [];
+  });
+
+  it('writes the snapshot as JSON to a file under the documents directory and shares it', async () => {
+    const snapshot = {
+      version: 1 as const,
+      exportedAt: '2026-08-21T00:00:00.000Z',
+      data: {
+        wallets: [],
+        categories: [],
+        transactions: [],
+        budgets: [],
+        goals: [],
+        goalAllocations: [],
+        bills: [],
+        billPayments: [],
+        tasks: [],
+        taskCompletions: [],
+        appSettings: { id: 'singleton', theme: 'system' as const, remindersEnabled: true },
+      },
+    };
+
+    await exportDataToFile(snapshot);
+
+    expect(capturedFileArgs[0]).toBe('file:///mock/documents/');
+    expect(mockFileWrite).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(mockFileWrite.mock.calls[0][0]).version).toBe(1);
+    expect(mockShareAsync).toHaveBeenCalledWith('file:///mock/appx-backup.json');
+  });
+});

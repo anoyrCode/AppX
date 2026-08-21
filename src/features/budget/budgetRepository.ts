@@ -30,6 +30,10 @@ export function createBudgetRepository(db: BaseSQLiteDatabase<any, any>) {
       return budget;
     },
 
+    async findAll(): Promise<Budget[]> {
+      return db.select().from(budgets).all() as Budget[];
+    },
+
     async findByMonth(month: string): Promise<Budget[]> {
       return db.select().from(budgets).where(eq(budgets.month, month)).all() as Budget[];
     },

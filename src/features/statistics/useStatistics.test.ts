@@ -81,17 +81,27 @@ describe('useStatistics', () => {
     await waitFor(() => expect(result.current.data?.expense).toBe(0));
   });
 
-  it('settles without looping when the caller passes a freshly-constructed Date every render', async () => {
-    // Regression test: a caller building `new Date()` inline on every render
-    // (rather than hoisting/memoizing it) used to get a new `refresh`
-    // identity every render because the hook depended on `referenceDate` by
-    // object identity, not value — which re-fired useFocusEffect's `[refresh]`
-    // dep and looped renders forever. Depending on referenceDate.getTime()
-    // instead closes the hazard. If this hangs/times out, the bug is back.
-    const { result } = await renderHook(() => useStatistics('month', new Date()));
+  it(
+    'settles without looping when the caller passes a freshly-constructed Date every render',
+    async () => {
+      // Regression test: a caller building `new Date()` inline on every render
+      // (rather than hoisting/memoizing it) used to get a new `refresh`
+      // identity every render because the hook depended on `referenceDate` by
+      // object identity, not value — which re-fired useFocusEffect's `[refresh]`
+      // dep and looped renders forever. Depending on referenceDate.getTime()
+      // instead closes the hazard. If this hangs/times out, the bug is back.
+      //
+      // A correctly-converging run still does several renders' worth of real
+      // SQLite queries in series; under full-suite parallel-worker contention
+      // that can occasionally outrun the suite's default 15s timeout even
+      // though nothing is actually looping (isolated runs settle in <1s) —
+      // give this one test more headroom rather than the whole suite.
+      const { result } = await renderHook(() => useStatistics('month', new Date()));
 
-    await waitFor(() => expect(result.current.loading).toBe(false));
+      await waitFor(() => expect(result.current.loading).toBe(false));
 
-    expect(result.current.data).not.toBeNull();
-  });
+      expect(result.current.data).not.toBeNull();
+    },
+    30000
+  );
 });

@@ -38,6 +38,14 @@ describe('budgetRepository', () => {
     expect(budget.amount).toBe(600000);
   });
 
+  it('finds all budgets across every month', async () => {
+    const repo = setup();
+    await repo.create({ categoryId: 'c1', month: '2026-08', amount: 600000 });
+    await repo.create({ categoryId: 'c2', month: '2026-07', amount: 300000 });
+
+    expect(await repo.findAll()).toHaveLength(2);
+  });
+
   it('finds budgets for one month only', async () => {
     const repo = setup();
     await repo.create({ categoryId: 'c1', month: '2026-08', amount: 600000 });
