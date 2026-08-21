@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { FlatList, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -37,6 +38,7 @@ export function SelectField({
   error,
 }: SelectFieldProps) {
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
   const selected = options.find((option) => option.value === value);
 
@@ -73,7 +75,11 @@ export function SelectField({
 
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
         <Pressable style={styles.backdrop} onPress={() => setOpen(false)}>
-          <Pressable style={[styles.sheet, { backgroundColor: theme.surface }]}>
+          <Pressable
+            style={[
+              styles.sheet,
+              { backgroundColor: theme.surface, paddingBottom: Spacing.three + insets.bottom },
+            ]}>
             <Text style={[styles.sheetTitle, { color: theme.text }]}>{label}</Text>
             <FlatList
               data={options}
