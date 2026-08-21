@@ -109,3 +109,9 @@ export const taskCompletions = sqliteTable('task_completions', {
   completedAt: integer('completed_at', { mode: 'timestamp' }).notNull(),
   createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
 });
+
+export const appSettings = sqliteTable('app_settings', {
+  id: text('id').primaryKey(),
+  theme: text('theme', { enum: ['light', 'dark', 'system'] }).notNull(),
+  remindersEnabled: integer('reminders_enabled', { mode: 'boolean' }).notNull(),
+});
