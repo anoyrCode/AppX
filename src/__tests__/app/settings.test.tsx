@@ -1,15 +1,49 @@
-import { fireEvent, render } from '@testing-library/react-native';
+import { Alert } from 'react-native';
+import { fireEvent, render, waitFor } from '@testing-library/react-native';
 import SettingsScreen from '@/app/settings';
 
 const mockPush = jest.fn();
+const mockUseAppSettings = jest.fn();
+const mockExportDataToFile = jest.fn();
+const mockBuildExportSnapshot = jest.fn();
+const mockPickAndImportFile = jest.fn();
 
 jest.mock('expo-router', () => ({
   router: { push: (...args: unknown[]) => mockPush(...args) },
 }));
 
+jest.mock('@/db/DbProvider', () => ({
+  useDb: () => ({}),
+}));
+
+jest.mock('@/features/settings/useAppSettings', () => ({
+  useAppSettings: () => mockUseAppSettings(),
+}));
+
+jest.mock('@/features/settings/exportData', () => ({
+  buildExportSnapshot: (...args: unknown[]) => mockBuildExportSnapshot(...args),
+  exportDataToFile: (...args: unknown[]) => mockExportDataToFile(...args),
+}));
+
+jest.mock('@/features/settings/importData', () => ({
+  pickAndImportFile: (...args: unknown[]) => mockPickAndImportFile(...args),
+}));
+
 describe('Settings screen', () => {
   beforeEach(() => {
     mockPush.mockReset();
+    mockUseAppSettings.mockReset();
+    mockExportDataToFile.mockReset();
+    mockBuildExportSnapshot.mockReset();
+    mockPickAndImportFile.mockReset();
+    mockUseAppSettings.mockReturnValue({
+      settings: { id: 'singleton', theme: 'system', remindersEnabled: true },
+      loading: false,
+      setTheme: jest.fn(),
+      setRemindersEnabled: jest.fn(),
+    });
+    mockBuildExportSnapshot.mockResolvedValue({ version: 1, exportedAt: '', data: {} });
+    mockExportDataToFile.mockResolvedValue(undefined);
   });
 
   it('opens transaction history', async () => {
@@ -58,5 +92,75 @@ describe('Settings screen', () => {
     await fireEvent.press(getByTestId('settings-tasks-link'));
 
     expect(mockPush).toHaveBeenCalledWith('/tasks');
+  });
+
+  it('shows static currency and language info rows', async () => {
+    const { getByText } = await render(<SettingsScreen />);
+
+    expect(getByText('IDR - Indonesian Rupiah')).toBeTruthy();
+    expect(getByText('Bahasa Indonesia')).toBeTruthy();
+  });
+
+  it('changes the theme via the segmented control', async () => {
+    const setTheme = jest.fn();
+    mockUseAppSettings.mockReturnValue({
+      settings: { id: 'singleton', theme: 'system', remindersEnabled: true },
+      loading: false,
+      setTheme,
+      setRemindersEnabled: jest.fn(),
+    });
+
+    const { getByTestId } = await render(<SettingsScreen />);
+    await fireEvent.press(getByTestId('segment-dark'));
+
+    expect(setTheme).toHaveBeenCalledWith('dark');
+  });
+
+  it('toggles reminders', async () => {
+    const setRemindersEnabled = jest.fn();
+    mockUseAppSettings.mockReturnValue({
+      settings: { id: 'singleton', theme: 'system', remindersEnabled: true },
+      loading: false,
+      setTheme: jest.fn(),
+      setRemindersEnabled,
+    });
+
+    const { getByTestId } = await render(<SettingsScreen />);
+    await fireEvent(getByTestId('settings-reminders-switch'), 'valueChange', false);
+
+    expect(setRemindersEnabled).toHaveBeenCalledWith(false);
+  });
+
+  it('exports data when the export button is pressed', async () => {
+    const { getByTestId } = await render(<SettingsScreen />);
+
+    await fireEvent.press(getByTestId('settings-export-button'));
+
+    await waitFor(() => expect(mockExportDataToFile).toHaveBeenCalledTimes(1));
+  });
+
+  it('imports data with a confirmation prompt', async () => {
+    mockPickAndImportFile.mockResolvedValue({ imported: true });
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => {
+      buttons?.find((button) => button.style === 'destructive')?.onPress?.();
+    });
+
+    const { getByTestId } = await render(<SettingsScreen />);
+    await fireEvent.press(getByTestId('settings-import-button'));
+
+    await waitFor(() => expect(mockPickAndImportFile).toHaveBeenCalledTimes(1));
+    alertSpy.mockRestore();
+  });
+
+  it('does not import when the confirmation is cancelled', async () => {
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => {
+      buttons?.find((button) => button.style === 'cancel')?.onPress?.();
+    });
+
+    const { getByTestId } = await render(<SettingsScreen />);
+    await fireEvent.press(getByTestId('settings-import-button'));
+
+    expect(mockPickAndImportFile).not.toHaveBeenCalled();
+    alertSpy.mockRestore();
   });
 });

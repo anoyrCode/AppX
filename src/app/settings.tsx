@@ -1,20 +1,146 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Alert, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { Card } from '@/components/ui/card';
 import { IconBadge } from '@/components/ui/icon-badge';
 import { Screen } from '@/components/ui/screen';
 import { ScreenHeader } from '@/components/ui/screen-header';
+import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Spacing } from '@/constants/theme';
+import { useDb } from '@/db/DbProvider';
+import { buildExportSnapshot, exportDataToFile } from '@/features/settings/exportData';
+import { pickAndImportFile } from '@/features/settings/importData';
+import { useAppSettings } from '@/features/settings/useAppSettings';
+import type { ThemePreference } from '@/features/settings/appSettingsRepository';
 import { useTheme } from '@/hooks/use-theme';
+
+const THEME_OPTIONS: { value: ThemePreference; label: string }[] = [
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' },
+  { value: 'system', label: 'System' },
+];
 
 export default function SettingsScreen() {
   const theme = useTheme();
+  const db = useDb();
+  const { settings, setTheme, setRemindersEnabled } = useAppSettings();
+  const [exporting, setExporting] = useState(false);
+
+  const handleExport = async () => {
+    setExporting(true);
+    try {
+      const snapshot = await buildExportSnapshot(db);
+      await exportDataToFile(snapshot);
+    } catch {
+      Alert.alert('Gagal export data', 'Terjadi kesalahan saat membuat file backup. Coba lagi.');
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const handleImport = () => {
+    Alert.alert(
+      'Import Data',
+      'Ini akan menghapus semua data saat ini dan menggantinya dengan isi file backup. Lanjutkan?',
+      [
+        { text: 'Batal', style: 'cancel' },
+        {
+          text: 'Import',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              const result = await pickAndImportFile(db);
+              if (!result) {
+                return;
+              }
+              Alert.alert('Import berhasil', 'Data kamu sudah dipulihkan dari file backup.');
+            } catch {
+              Alert.alert('Gagal import data', 'File backup tidak valid atau rusak.');
+            }
+          },
+        },
+      ]
+    );
+  };
 
   return (
     <Screen>
       <ScreenHeader title="Settings" subtitle="Preferensi aplikasi" />
+
+      <Card style={styles.section}>
+        <Text style={[styles.sectionTitle, { color: theme.text }]}>Preferences</Text>
+        <View style={styles.infoRow}>
+          <Text style={[styles.infoLabel, { color: theme.textSecondary }]}>Currency</Text>
+          <Text style={[styles.infoValue, { color: theme.text }]}>IDR - Indonesian Rupiah</Text>
+        </View>
+        <View style={styles.infoRow}>
+          <Text style={[styles.infoLabel, { color: theme.textSecondary }]}>Language</Text>
+          <Text style={[styles.infoValue, { color: theme.text }]}>Bahasa Indonesia</Text>
+        </View>
+        <View style={styles.themeRow}>
+          <Text style={[styles.infoLabel, { color: theme.textSecondary }]}>Theme</Text>
+          <SegmentedControl
+            options={THEME_OPTIONS}
+            value={settings?.theme ?? 'system'}
+            onChange={setTheme}
+          />
+        </View>
+      </Card>
+
+      <Card style={styles.section}>
+        <Text style={[styles.sectionTitle, { color: theme.text }]}>Notifications</Text>
+        <View style={styles.infoRow}>
+          <Text style={[styles.infoLabel, { color: theme.textSecondary }]}>Reminder</Text>
+          <Switch
+            testID="settings-reminders-switch"
+            value={settings?.remindersEnabled ?? true}
+            onValueChange={setRemindersEnabled}
+            trackColor={{ true: theme.primary }}
+          />
+        </View>
+      </Card>
+
+      <Card style={styles.section}>
+        <Text style={[styles.sectionTitle, { color: theme.text }]}>Data</Text>
+        <Pressable
+          testID="settings-export-button"
+          accessibilityRole="button"
+          onPress={handleExport}
+          disabled={exporting}
+          style={({ pressed }) => pressed && styles.pressed}>
+          <View style={styles.row}>
+            <IconBadge name="download-outline" />
+            <View style={styles.rowText}>
+              <Text style={[styles.rowTitle, { color: theme.text }]}>
+                {exporting ? 'Membuat file backup...' : 'Export Data'}
+              </Text>
+              <Text style={[styles.rowSubtitle, { color: theme.textSecondary }]}>
+                Simpan semua data kamu ke satu file lokal
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
+          </View>
+        </Pressable>
+
+        <Pressable
+          testID="settings-import-button"
+          accessibilityRole="button"
+          onPress={handleImport}
+          style={({ pressed }) => pressed && styles.pressed}>
+          <View style={styles.row}>
+            <IconBadge name="cloud-upload-outline" />
+            <View style={styles.rowText}>
+              <Text style={[styles.rowTitle, { color: theme.text }]}>Import Data</Text>
+              <Text style={[styles.rowSubtitle, { color: theme.textSecondary }]}>
+                Pulihkan data dari file backup
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
+          </View>
+        </Pressable>
+      </Card>
 
       <View style={styles.menu}>
         <Pressable
@@ -124,6 +250,12 @@ export default function SettingsScreen() {
 }
 
 const styles = StyleSheet.create({
+  section: { gap: Spacing.three, marginBottom: Spacing.three },
+  sectionTitle: { fontSize: 13, fontWeight: '700', textTransform: 'uppercase' },
+  infoRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  themeRow: { gap: Spacing.two },
+  infoLabel: { fontSize: 14, fontWeight: '500' },
+  infoValue: { fontSize: 14, fontWeight: '600' },
   menu: { gap: Spacing.two },
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
   pressed: { opacity: 0.7 },
