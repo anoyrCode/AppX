@@ -1,4 +1,4 @@
-import type { AppDb } from '@/db/client';
+import type { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core';
 import { cancelBillReminder, scheduleBillReminder } from '@/features/bill/billNotifications';
 import { createBillPaymentRepository } from '@/features/bill/billPaymentRepository';
 import { createBillRepository } from '@/features/bill/billRepository';
@@ -9,7 +9,7 @@ import { createTaskRepository } from '@/features/task/taskRepository';
 import { calculateTaskStatus } from '@/features/task/calculateTaskStatus';
 
 /** Cancels every currently-scheduled bill/task reminder and clears their stored notificationId. */
-export async function cancelAllReminders(db: AppDb): Promise<void> {
+export async function cancelAllReminders(db: BaseSQLiteDatabase<any, any>): Promise<void> {
   const billRepo = createBillRepository(db);
   const taskRepo = createTaskRepository(db);
   const [bills, tasks] = await Promise.all([billRepo.findAll(), taskRepo.findAll()]);
@@ -34,7 +34,7 @@ export async function cancelAllReminders(db: AppDb): Promise<void> {
  * (turning it back on) and after a data import (imported notificationIds are
  * meaningless on this device/OS instance).
  */
-export async function rescheduleAllReminders(db: AppDb): Promise<void> {
+export async function rescheduleAllReminders(db: BaseSQLiteDatabase<any, any>): Promise<void> {
   const billRepo = createBillRepository(db);
   const paymentRepo = createBillPaymentRepository(db);
   const taskRepo = createTaskRepository(db);
