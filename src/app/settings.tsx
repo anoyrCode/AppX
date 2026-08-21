@@ -101,6 +101,23 @@ export default function SettingsScreen() {
             <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
           </Card>
         </Pressable>
+
+        <Pressable
+          testID="settings-tasks-link"
+          accessibilityRole="button"
+          onPress={() => router.push('/tasks')}
+          style={({ pressed }) => pressed && styles.pressed}>
+          <Card style={styles.row}>
+            <IconBadge name="checkbox-outline" />
+            <View style={styles.rowText}>
+              <Text style={[styles.rowTitle, { color: theme.text }]}>Tasks</Text>
+              <Text style={[styles.rowSubtitle, { color: theme.textSecondary }]}>
+                Kelola tugas keuangan dan deadline-nya
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
+          </Card>
+        </Pressable>
       </View>
     </Screen>
   );

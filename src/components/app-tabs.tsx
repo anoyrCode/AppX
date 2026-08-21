@@ -84,6 +84,7 @@ export default function AppTabs() {
       <Tabs.Screen name="goals" options={{ href: null }} />
       <Tabs.Screen name="bills" options={{ href: null }} />
       <Tabs.Screen name="reports" options={{ href: null }} />
+      <Tabs.Screen name="tasks" options={{ href: null }} />
     </Tabs>
   );
 }

@@ -51,4 +51,12 @@ describe('Settings screen', () => {
 
     expect(mockPush).toHaveBeenCalledWith('/reports');
   });
+
+  it('opens tasks', async () => {
+    const { getByTestId } = await render(<SettingsScreen />);
+
+    await fireEvent.press(getByTestId('settings-tasks-link'));
+
+    expect(mockPush).toHaveBeenCalledWith('/tasks');
+  });
 });
