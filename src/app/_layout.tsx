@@ -6,6 +6,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import AppTabs from '@/components/app-tabs';
 import { DbProvider } from '@/db/DbProvider';
+import { ThemePreferenceProvider } from '@/hooks/theme-preference-provider';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -14,10 +15,12 @@ export default function TabLayout() {
   return (
     <SafeAreaProvider>
       <DbProvider>
-        <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-          <AnimatedSplashOverlay />
-          <AppTabs />
-        </ThemeProvider>
+        <ThemePreferenceProvider>
+          <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+            <AnimatedSplashOverlay />
+            <AppTabs />
+          </ThemeProvider>
+        </ThemePreferenceProvider>
       </DbProvider>
     </SafeAreaProvider>
   );

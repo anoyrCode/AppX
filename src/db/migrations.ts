@@ -83,6 +83,11 @@ export const MIGRATIONS: string[] = [
     completed_at INTEGER NOT NULL,
     created_at INTEGER NOT NULL
   )`,
+  `CREATE TABLE IF NOT EXISTS app_settings (
+    id TEXT PRIMARY KEY,
+    theme TEXT NOT NULL,
+    reminders_enabled INTEGER NOT NULL
+  )`,
 ];
 
 export function runMigrations(db: BaseSQLiteDatabase<any, any>) {

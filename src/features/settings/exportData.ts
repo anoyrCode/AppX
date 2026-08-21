@@ -1,0 +1,96 @@
+import { File, Paths } from 'expo-file-system';
+import * as Sharing from 'expo-sharing';
+import type { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core';
+
+import { createAppSettingsRepository } from '@/features/settings/appSettingsRepository';
+import { createBillPaymentRepository } from '@/features/bill/billPaymentRepository';
+import { createBillRepository } from '@/features/bill/billRepository';
+import { createBudgetRepository } from '@/features/budget/budgetRepository';
+import { createCategoryRepository } from '@/features/category/categoryRepository';
+import { createGoalAllocationRepository } from '@/features/goal/goalAllocationRepository';
+import { createGoalRepository } from '@/features/goal/goalRepository';
+import { createTaskCompletionRepository } from '@/features/task/taskCompletionRepository';
+import { createTaskRepository } from '@/features/task/taskRepository';
+import { createTransactionRepository } from '@/features/transaction/transactionRepository';
+import { createWalletRepository } from '@/features/wallet/walletRepository';
+import type { Bill } from '@/features/bill/billRepository';
+import type { BillPayment } from '@/features/bill/billPaymentRepository';
+import type { Budget } from '@/features/budget/budgetRepository';
+import type { Category } from '@/features/category/categoryRepository';
+import type { Goal } from '@/features/goal/goalRepository';
+import type { GoalAllocation } from '@/features/goal/goalAllocationRepository';
+import type { Task } from '@/features/task/taskRepository';
+import type { TaskCompletion } from '@/features/task/taskCompletionRepository';
+import type { Transaction } from '@/features/transaction/transactionRepository';
+import type { Wallet } from '@/features/wallet/walletRepository';
+import type { AppSettingsRow } from '@/features/settings/appSettingsRepository';
+
+export interface ExportSnapshot {
+  version: 1;
+  exportedAt: string;
+  data: {
+    wallets: Wallet[];
+    categories: Category[];
+    transactions: Transaction[];
+    budgets: Budget[];
+    goals: Goal[];
+    goalAllocations: GoalAllocation[];
+    bills: Bill[];
+    billPayments: BillPayment[];
+    tasks: Task[];
+    taskCompletions: TaskCompletion[];
+    appSettings: AppSettingsRow;
+  };
+}
+
+export async function buildExportSnapshot(db: BaseSQLiteDatabase<any, any>): Promise<ExportSnapshot> {
+  const [
+    wallets,
+    categories,
+    transactions,
+    budgets,
+    goals,
+    goalAllocations,
+    bills,
+    billPayments,
+    tasks,
+    taskCompletions,
+    appSettingsRow,
+  ] = await Promise.all([
+    createWalletRepository(db).findAll(),
+    createCategoryRepository(db).findAll(),
+    createTransactionRepository(db).findAll(),
+    createBudgetRepository(db).findAll(),
+    createGoalRepository(db).findAll(),
+    createGoalAllocationRepository(db).findAll(),
+    createBillRepository(db).findAll(),
+    createBillPaymentRepository(db).findAll(),
+    createTaskRepository(db).findAll(),
+    createTaskCompletionRepository(db).findAll(),
+    createAppSettingsRepository(db).get(),
+  ]);
+
+  return {
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    data: {
+      wallets,
+      categories,
+      transactions,
+      budgets,
+      goals,
+      goalAllocations,
+      bills,
+      billPayments,
+      tasks,
+      taskCompletions,
+      appSettings: appSettingsRow,
+    },
+  };
+}
+
+export async function exportDataToFile(snapshot: ExportSnapshot): Promise<void> {
+  const file = new File(Paths.document, `appx-backup-${Date.now()}.json`);
+  file.write(JSON.stringify(snapshot, null, 2));
+  await Sharing.shareAsync(file.uri);
+}
