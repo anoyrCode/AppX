@@ -80,11 +80,20 @@ describe('useReportData', () => {
     await waitFor(() => expect(result.current.data?.expense).toBe(0));
   });
 
-  it('settles without looping when the caller passes a freshly-constructed Date every render', async () => {
-    const { result } = await renderHook(() => useReportData('month', new Date()));
+  it(
+    'settles without looping when the caller passes a freshly-constructed Date every render',
+    async () => {
+      // Several renders' worth of real SQLite queries in series can occasionally
+      // outrun the suite's default timeout under full-suite parallel-worker
+      // contention even though nothing is actually looping (isolated runs settle
+      // in <1s) — give this one test more headroom rather than the whole suite.
+      // Same pattern as useStatistics.test.ts's identical regression test.
+      const { result } = await renderHook(() => useReportData('month', new Date()));
 
-    await waitFor(() => expect(result.current.loading).toBe(false));
+      await waitFor(() => expect(result.current.loading).toBe(false));
 
-    expect(result.current.data).not.toBeNull();
-  });
+      expect(result.current.data).not.toBeNull();
+    },
+    30000
+  );
 });
