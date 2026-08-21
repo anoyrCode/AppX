@@ -59,7 +59,8 @@ describe('generateReportPdf', () => {
     await generateReportPdf(reportData(), 'Mei 2026', new Map());
 
     expect(mockPrintToFileAsync).toHaveBeenCalledTimes(1);
-    expect(mockPrintToFileAsync.mock.calls[0][0].html).toContain('Mei 2026');
+    const printArgs = mockPrintToFileAsync.mock.calls[0][0] as { html: string };
+    expect(printArgs.html).toContain('Mei 2026');
     expect(mockShareAsync).toHaveBeenCalledWith('file:///report.pdf');
   });
 });

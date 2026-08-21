@@ -43,4 +43,12 @@ describe('Settings screen', () => {
 
     expect(mockPush).toHaveBeenCalledWith('/bills');
   });
+
+  it('opens reports', async () => {
+    const { getByTestId } = await render(<SettingsScreen />);
+
+    await fireEvent.press(getByTestId('settings-reports-link'));
+
+    expect(mockPush).toHaveBeenCalledWith('/reports');
+  });
 });

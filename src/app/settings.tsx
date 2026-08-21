@@ -84,6 +84,23 @@ export default function SettingsScreen() {
             <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
           </Card>
         </Pressable>
+
+        <Pressable
+          testID="settings-reports-link"
+          accessibilityRole="button"
+          onPress={() => router.push('/reports')}
+          style={({ pressed }) => pressed && styles.pressed}>
+          <Card style={styles.row}>
+            <IconBadge name="document-text-outline" />
+            <View style={styles.rowText}>
+              <Text style={[styles.rowTitle, { color: theme.text }]}>Reports</Text>
+              <Text style={[styles.rowSubtitle, { color: theme.textSecondary }]}>
+                Export laporan bulanan ke PDF
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
+          </Card>
+        </Pressable>
       </View>
     </Screen>
   );
