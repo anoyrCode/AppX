@@ -1,0 +1,203 @@
+let mockPickerResult: unknown = { canceled: true, assets: null };
+const mockGetDocumentAsync = jest.fn((..._args: unknown[]) => Promise.resolve(mockPickerResult));
+let mockFileTextResult = '';
+
+jest.mock('expo-document-picker', () => ({
+  getDocumentAsync: (...args: unknown[]) => mockGetDocumentAsync(...args),
+}));
+jest.mock('expo-file-system', () => ({
+  File: class {
+    uri: string;
+    constructor(uri: string) {
+      this.uri = uri;
+    }
+    textSync() {
+      return mockFileTextResult;
+    }
+  },
+}));
+
+let mockNotificationCounter = 0;
+const mockScheduleNotificationAsync = jest.fn((..._args: unknown[]) =>
+  Promise.resolve(`notif-${++mockNotificationCounter}`)
+);
+jest.mock('expo-notifications', () => ({
+  requestPermissionsAsync: jest.fn(() => Promise.resolve()),
+  setNotificationChannelAsync: jest.fn(() => Promise.resolve()),
+  scheduleNotificationAsync: (...args: unknown[]) => mockScheduleNotificationAsync(...args),
+  cancelScheduledNotificationAsync: jest.fn(() => Promise.resolve()),
+  SchedulableTriggerInputTypes: { DATE: 'date' },
+  AndroidImportance: { MAX: 5 },
+}));
+
+import Database from 'better-sqlite3';
+import { drizzle } from 'drizzle-orm/better-sqlite3';
+import { runMigrations } from '../../db/migrations';
+import { categories, transactions, wallets } from '../../db/schema';
+import { createWalletRepository } from '../wallet/walletRepository';
+import { parseImportSnapshot, pickAndImportFile, replaceAllData } from './importData';
+import type { ExportSnapshot } from './exportData';
+
+function baseSnapshot(overrides: Partial<ExportSnapshot['data']> = {}): ExportSnapshot {
+  return {
+    version: 1,
+    exportedAt: '2026-08-21T00:00:00.000Z',
+    data: {
+      wallets: [],
+      categories: [],
+      transactions: [],
+      budgets: [],
+      goals: [],
+      goalAllocations: [],
+      bills: [],
+      billPayments: [],
+      tasks: [],
+      taskCompletions: [],
+      appSettings: { id: 'singleton', theme: 'system', remindersEnabled: true },
+      ...overrides,
+    },
+  };
+}
+
+describe('parseImportSnapshot', () => {
+  it('accepts a well-formed snapshot and revives date fields', () => {
+    const raw = JSON.parse(
+      JSON.stringify(
+        baseSnapshot({
+          wallets: [{ id: 'w1', name: 'Cash', type: 'cash', initialBalance: 0, createdAt: new Date(2026, 0, 1) }],
+        })
+      )
+    );
+
+    const result = parseImportSnapshot(raw);
+
+    expect(result.data.wallets[0].createdAt).toBeInstanceOf(Date);
+    expect(result.data.wallets[0].createdAt.getFullYear()).toBe(2026);
+  });
+
+  it('rejects a file with the wrong version', () => {
+    const raw = { version: 2, exportedAt: '', data: {} };
+
+    expect(() => parseImportSnapshot(raw)).toThrow(/versi/i);
+  });
+
+  it('rejects a file missing a required table', () => {
+    const raw = { version: 1, exportedAt: '', data: { wallets: [] } };
+
+    expect(() => parseImportSnapshot(raw)).toThrow(/format/i);
+  });
+});
+
+describe('replaceAllData', () => {
+  function setup() {
+    const sqlite = new Database(':memory:');
+    const db = drizzle(sqlite);
+    runMigrations(db);
+    return db;
+  }
+
+  it('clears existing rows and inserts the snapshot, preserving original ids', async () => {
+    const db = setup();
+    await createWalletRepository(db).create({ name: 'Old Wallet', type: 'cash', initialBalance: 0 });
+
+    const snapshot = baseSnapshot({
+      wallets: [
+        { id: 'w-imported', name: 'Imported Wallet', type: 'bank', initialBalance: 500000, createdAt: new Date() },
+      ],
+    });
+
+    await replaceAllData(db, snapshot);
+
+    const rows = db.select().from(wallets).all();
+    expect(rows).toHaveLength(1);
+    expect(rows[0].id).toBe('w-imported');
+    expect(rows[0].name).toBe('Imported Wallet');
+  });
+
+  it('preserves foreign key relationships (a transaction still points at its imported wallet/category)', async () => {
+    const db = setup();
+    const snapshot = baseSnapshot({
+      wallets: [{ id: 'w1', name: 'Cash', type: 'cash', initialBalance: 0, createdAt: new Date() }],
+      categories: [{ id: 'c1', name: 'Food', icon: 'restaurant', color: '#000', type: 'expense', createdAt: new Date() }],
+      transactions: [
+        {
+          id: 't1',
+          walletId: 'w1',
+          categoryId: 'c1',
+          type: 'expense',
+          amount: 20000,
+          note: null,
+          occurredAt: new Date(),
+          createdAt: new Date(),
+        },
+      ],
+    });
+
+    await replaceAllData(db, snapshot);
+
+    const rows = db.select().from(transactions).all();
+    expect(rows[0].walletId).toBe('w1');
+    expect(rows[0].categoryId).toBe('c1');
+    // Would throw a foreign key error on insert if wallets/categories weren't
+    // written before transactions — better-sqlite3 (this test's driver)
+    // enforces FKs.
+    expect(db.select().from(categories).all()).toHaveLength(1);
+  });
+
+  it('reschedules reminders for imported bills/tasks that are still active', async () => {
+    const db = setup();
+    const snapshot = baseSnapshot({
+      bills: [
+        {
+          id: 'b1',
+          name: 'Listrik',
+          amount: 100000,
+          dueDate: new Date(2026, 8, 1),
+          recurrence: 'once',
+          recurrenceEndDate: null,
+          maxPayments: null,
+          notificationId: 'stale-notification-id-from-old-device',
+          createdAt: new Date(),
+        },
+      ],
+    });
+
+    await replaceAllData(db, snapshot);
+
+    expect(mockScheduleNotificationAsync).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('pickAndImportFile', () => {
+  beforeEach(() => {
+    mockGetDocumentAsync.mockClear();
+    mockPickerResult = { canceled: true, assets: null };
+  });
+
+  it('returns null without touching the database when the user cancels the picker', async () => {
+    const sqlite = new Database(':memory:');
+    const db = drizzle(sqlite);
+    runMigrations(db);
+
+    const result = await pickAndImportFile(db);
+
+    expect(result).toBeNull();
+  });
+
+  it('imports the picked file', async () => {
+    const sqlite = new Database(':memory:');
+    const db = drizzle(sqlite);
+    runMigrations(db);
+    mockPickerResult = { canceled: false, assets: [{ uri: 'file:///picked.json', name: 'picked.json' }] };
+    mockFileTextResult = JSON.stringify(
+      baseSnapshot({
+        wallets: [{ id: 'w1', name: 'Imported', type: 'cash', initialBalance: 0, createdAt: new Date() }],
+      })
+    );
+
+    const result = await pickAndImportFile(db);
+
+    expect(result).toEqual({ imported: true });
+    expect(db.select().from(wallets).all()).toHaveLength(1);
+  });
+});
