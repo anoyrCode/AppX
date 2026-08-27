@@ -6,6 +6,7 @@ import { TextField } from '@/components/ui/text-field';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTabBarHeight } from '@/hooks/use-tab-bar-height';
 import { useTheme } from '@/hooks/use-theme';
+import { parseAmount } from '@/lib/parseAmount';
 import type { CreateWalletInput, WalletType } from '@/features/wallet/walletRepository';
 
 const WALLET_TYPES: { value: WalletType; label: string }[] = [
@@ -43,8 +44,8 @@ export function WalletForm({ initialValues, submitLabel, onSubmit, onDelete }: W
       setBalanceError(null);
       return;
     }
-    const initialBalance = Number(balanceText);
-    if (Number.isNaN(initialBalance)) {
+    const initialBalance = parseAmount(balanceText);
+    if (initialBalance === null) {
       setNameError(null);
       setBalanceError('Saldo awal harus berupa angka');
       return;

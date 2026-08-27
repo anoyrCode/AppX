@@ -40,6 +40,30 @@ describe('TransactionForm', () => {
     );
   });
 
+  it('reads a dot-grouped amount the way it is displayed back to the user', async () => {
+    // formatCurrency shows 25000 as "Rp 25.000", so typing "25.000" must not
+    // be read as twenty-five rupiah — that would pass the "> 0" check and be
+    // saved silently, off by a factor of a thousand.
+    const onSubmit = jest.fn();
+    const { getByTestId } = await render(
+      <TransactionForm
+        wallets={wallets}
+        categories={categories}
+        submitLabel="Simpan"
+        onSubmit={onSubmit}
+      />
+    );
+
+    await fireEvent.changeText(getByTestId('transaction-form-amount'), '25.000');
+    await fireEvent.press(getByTestId('transaction-form-category-trigger'));
+    await fireEvent.press(getByTestId('transaction-form-category-option-c1'));
+    await fireEvent.press(getByTestId('transaction-form-wallet-trigger'));
+    await fireEvent.press(getByTestId('transaction-form-wallet-option-w1'));
+    await fireEvent.press(getByTestId('transaction-form-submit'));
+
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ amount: 25000 }));
+  });
+
   it('only offers categories matching the selected type', async () => {
     const { getByTestId, queryByTestId } = await render(
       <TransactionForm

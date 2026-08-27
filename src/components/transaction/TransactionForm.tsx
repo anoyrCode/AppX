@@ -9,6 +9,7 @@ import { Radius, Spacing } from '@/constants/theme';
 import { useTabBarHeight } from '@/hooks/use-tab-bar-height';
 import { useTheme } from '@/hooks/use-theme';
 import { formatDate, startOfDay } from '@/lib/formatDate';
+import { parseAmount } from '@/lib/parseAmount';
 import type {
   CreateTransactionInput,
   TransactionType,
@@ -86,8 +87,8 @@ export function TransactionForm({
   ];
 
   const handleSubmit = () => {
-    const amount = Number(amountText);
-    if (!Number.isFinite(amount) || amount <= 0) {
+    const amount = parseAmount(amountText);
+    if (amount === null || amount <= 0) {
       setError('Jumlah harus lebih dari 0');
       return;
     }

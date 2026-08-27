@@ -7,6 +7,7 @@ import { TextField } from '@/components/ui/text-field';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTabBarHeight } from '@/hooks/use-tab-bar-height';
 import { useTheme } from '@/hooks/use-theme';
+import { parseAmount } from '@/lib/parseAmount';
 import { addDays, addMonths, formatDate, startOfDay } from '@/lib/formatDate';
 import type { BillRecurrence } from '@/features/bill/billRepository';
 
@@ -86,8 +87,8 @@ export function BillForm({ initialValues, submitLabel, onSubmit, onDelete }: Bil
       setError('Nama tagihan wajib diisi');
       return;
     }
-    const amount = Number(amountText);
-    if (!Number.isFinite(amount) || amount <= 0) {
+    const amount = parseAmount(amountText);
+    if (amount === null || amount <= 0) {
       setError('Jumlah harus lebih dari 0');
       return;
     }

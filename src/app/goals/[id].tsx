@@ -12,6 +12,7 @@ import { TextField } from '@/components/ui/text-field';
 import { Spacing } from '@/constants/theme';
 import { useGoals } from '@/features/goal/useGoals';
 import { useTheme } from '@/hooks/use-theme';
+import { parseAmount } from '@/lib/parseAmount';
 import { formatCurrency } from '@/lib/formatCurrency';
 import type { CreateGoalInput } from '@/features/goal/goalRepository';
 
@@ -56,8 +57,8 @@ export default function EditGoalScreen() {
   };
 
   const handleAllocationSubmit = async () => {
-    const amount = Number(allocationText);
-    if (!Number.isFinite(amount) || amount <= 0) {
+    const amount = parseAmount(allocationText);
+    if (amount === null || amount <= 0) {
       setAllocationError('Jumlah harus lebih dari 0');
       return;
     }

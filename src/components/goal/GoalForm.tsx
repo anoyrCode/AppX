@@ -7,6 +7,7 @@ import { TextField } from '@/components/ui/text-field';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTabBarHeight } from '@/hooks/use-tab-bar-height';
 import { useTheme } from '@/hooks/use-theme';
+import { parseAmount } from '@/lib/parseAmount';
 import { addMonths, formatDate, startOfDay } from '@/lib/formatDate';
 import type { GoalPriority } from '@/features/goal/goalRepository';
 
@@ -63,8 +64,8 @@ export function GoalForm({ initialValues, submitLabel, onSubmit, onDelete }: Goa
       setError('Nama goal wajib diisi');
       return;
     }
-    const targetAmount = Number(amountText);
-    if (!Number.isFinite(targetAmount) || targetAmount <= 0) {
+    const targetAmount = parseAmount(amountText);
+    if (targetAmount === null || targetAmount <= 0) {
       setError('Target harus lebih dari 0');
       return;
     }

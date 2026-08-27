@@ -8,6 +8,7 @@ import { TextField } from '@/components/ui/text-field';
 import { Spacing } from '@/constants/theme';
 import { useTabBarHeight } from '@/hooks/use-tab-bar-height';
 import { useTheme } from '@/hooks/use-theme';
+import { parseAmount } from '@/lib/parseAmount';
 
 export interface BudgetFormCategory {
   id: string;
@@ -51,8 +52,8 @@ export function BudgetForm({
       setError('Pilih kategori dulu');
       return;
     }
-    const amount = Number(amountText);
-    if (!Number.isFinite(amount) || amount <= 0) {
+    const amount = parseAmount(amountText);
+    if (amount === null || amount <= 0) {
       setError('Limit harus lebih dari 0');
       return;
     }
