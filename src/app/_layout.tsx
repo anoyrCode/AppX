@@ -4,7 +4,7 @@ import { useColorScheme } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
+import { AppShell } from '@/components/app-shell';
 import { DbProvider } from '@/db/DbProvider';
 import { ThemePreferenceProvider } from '@/hooks/theme-preference-provider';
 
@@ -18,7 +18,7 @@ export default function TabLayout() {
         <ThemePreferenceProvider>
           <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
             <AnimatedSplashOverlay />
-            <AppTabs />
+            <AppShell />
           </ThemeProvider>
         </ThemePreferenceProvider>
       </DbProvider>

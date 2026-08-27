@@ -101,7 +101,7 @@ describe('exportDataToFile', () => {
         billPayments: [],
         tasks: [],
         taskCompletions: [],
-        appSettings: { id: 'singleton', theme: 'system' as const, remindersEnabled: true },
+        appSettings: { id: 'singleton', theme: 'system' as const, remindersEnabled: true, onboardingCompleted: true },
       },
     };
 

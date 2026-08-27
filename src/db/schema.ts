@@ -114,5 +114,10 @@ export const appSettings = sqliteTable('app_settings', {
   id: text('id').primaryKey(),
   theme: text('theme', { enum: ['light', 'dark', 'system'] }).notNull(),
   remindersEnabled: integer('reminders_enabled', { mode: 'boolean' }).notNull(),
-  onboardingCompleted: integer('onboarding_completed', { mode: 'boolean' }).notNull(),
+  // Mirrors the DDL's DEFAULT 0. Without the default declared here, Drizzle
+  // sends an explicit NULL when the value is absent — which is what restoring
+  // a backup exported before this column existed does.
+  onboardingCompleted: integer('onboarding_completed', { mode: 'boolean' })
+    .notNull()
+    .default(false),
 });

@@ -35,6 +35,7 @@ import { drizzle } from 'drizzle-orm/better-sqlite3';
 import { runMigrations } from '../../db/migrations';
 import { categories, transactions, wallets } from '../../db/schema';
 import { createWalletRepository } from '../wallet/walletRepository';
+import { createAppSettingsRepository } from './appSettingsRepository';
 import { parseImportSnapshot, pickAndImportFile, replaceAllData } from './importData';
 import type { ExportSnapshot } from './exportData';
 
@@ -53,7 +54,7 @@ function baseSnapshot(overrides: Partial<ExportSnapshot['data']> = {}): ExportSn
       billPayments: [],
       tasks: [],
       taskCompletions: [],
-      appSettings: { id: 'singleton', theme: 'system', remindersEnabled: true },
+      appSettings: { id: 'singleton', theme: 'system', remindersEnabled: true, onboardingCompleted: true },
       ...overrides,
     },
   };
@@ -189,7 +190,7 @@ describe('replaceAllData', () => {
         billPayments: [],
         tasks: [],
         taskCompletions: [],
-        appSettings: { id: 'singleton', theme: 'system', remindersEnabled: true },
+        appSettings: { id: 'singleton', theme: 'system', remindersEnabled: true, onboardingCompleted: true },
       },
     };
     const snapshot = parseImportSnapshot(malformed as never);
@@ -198,6 +199,37 @@ describe('replaceAllData', () => {
 
     // A failed import must not destroy the user's existing data.
     expect(db.select().from(wallets).all()).toHaveLength(1);
+  });
+
+  it('accepts a backup written before onboarding_completed existed', async () => {
+    const db = setup();
+    // Backups exported by an older build have no onboardingCompleted field.
+    // The column is NOT NULL, so the insert must fall back to its DB default
+    // rather than rejecting the whole restore.
+    const legacy = {
+      version: 1,
+      exportedAt: '2026-08-21T00:00:00.000Z',
+      data: {
+        wallets: [],
+        categories: [],
+        transactions: [],
+        budgets: [],
+        goals: [],
+        goalAllocations: [],
+        bills: [],
+        billPayments: [],
+        tasks: [],
+        taskCompletions: [],
+        appSettings: { id: 'singleton', theme: 'dark', remindersEnabled: false },
+      },
+    };
+
+    await replaceAllData(db, parseImportSnapshot(legacy as never));
+
+    const settings = await createAppSettingsRepository(db).get();
+    expect(settings.theme).toBe('dark');
+    expect(settings.remindersEnabled).toBe(false);
+    expect(settings.onboardingCompleted).toBe(false);
   });
 });
 
