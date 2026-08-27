@@ -24,6 +24,25 @@ describe('addMonths', () => {
     expect(result.getMonth()).toBe(10);
     expect(result.getDate()).toBe(19);
   });
+
+  it('clamps to the last day of the target month instead of overflowing into the next one', () => {
+    // Jan 31 + 1 month: Date.setMonth's native behavior would overflow past
+    // Feb (28 days) into Mar 3. A recurring bill/task due on the 31st must
+    // land on Feb 28, not skip February entirely.
+    const result = addMonths(new Date(2026, 0, 31), 1);
+
+    expect(result.getFullYear()).toBe(2026);
+    expect(result.getMonth()).toBe(1);
+    expect(result.getDate()).toBe(28);
+  });
+
+  it('clamps a leap-day anchor to Feb 28 in a non-leap target year', () => {
+    const result = addMonths(new Date(2024, 1, 29), 12);
+
+    expect(result.getFullYear()).toBe(2025);
+    expect(result.getMonth()).toBe(1);
+    expect(result.getDate()).toBe(28);
+  });
 });
 
 describe('addDays', () => {
