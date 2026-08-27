@@ -1,5 +1,9 @@
-// Simulates running against a dev client (or any build) that does not carry
-// these native modules yet: requiring them throws exactly as the device does.
+// Simulates a build that carries none of these native modules: requiring one
+// throws exactly as the device does. Every module a screen pulls in during
+// evaluation must survive that, or the screen fails to mount as a whole and
+// takes unrelated features down with it.
+// Written out one by one: jest.mock's factory has to be an inline function,
+// so a shared helper that returns one is rejected by the transform.
 jest.mock('expo-document-picker', () => {
   throw new Error("Cannot find native module 'ExpoDocumentPicker'");
 });
@@ -9,15 +13,12 @@ jest.mock('expo-file-system', () => {
 jest.mock('expo-sharing', () => {
   throw new Error("Cannot find native module 'ExpoSharing'");
 });
-
-jest.mock('expo-notifications', () => ({
-  requestPermissionsAsync: jest.fn(() => Promise.resolve()),
-  setNotificationChannelAsync: jest.fn(() => Promise.resolve()),
-  scheduleNotificationAsync: jest.fn(() => Promise.resolve('notif')),
-  cancelScheduledNotificationAsync: jest.fn(() => Promise.resolve()),
-  SchedulableTriggerInputTypes: { DATE: 'date' },
-  AndroidImportance: { MAX: 5 },
-}));
+jest.mock('expo-notifications', () => {
+  throw new Error("Cannot find native module 'ExpoNotifications'");
+});
+jest.mock('expo-print', () => {
+  throw new Error("Cannot find native module 'ExpoPrint'");
+});
 
 let mockUuidCounter = 0;
 jest.mock('expo-crypto', () => ({
@@ -28,8 +29,11 @@ import Database from 'better-sqlite3';
 import { drizzle } from 'drizzle-orm/better-sqlite3';
 import { runMigrations } from '../../db/migrations';
 import { wallets } from '../../db/schema';
+import { generateReportPdf } from '../reports/generateReportPdf';
+import { cancelBillReminder, scheduleBillReminder } from '../bill/billNotifications';
 import { buildExportSnapshot } from './exportData';
 import { parseImportSnapshot, replaceAllData } from './importData';
+import { cancelAllReminders, rescheduleAllReminders, remindersAreEnabled } from './reminderSync';
 
 function emptySnapshot() {
   return {
@@ -56,32 +60,37 @@ function emptySnapshot() {
   };
 }
 
-describe('settings data features when their native modules are absent', () => {
-  function setup() {
-    const sqlite = new Database(':memory:');
-    const db = drizzle(sqlite);
-    runMigrations(db);
-    return db;
-  }
+function setup() {
+  const sqlite = new Database(':memory:');
+  const db = drizzle(sqlite);
+  runMigrations(db);
+  return db;
+}
 
-  it('loads the modules at all, so importing them cannot take a screen down', () => {
-    // The Settings screen pulls both of these in. If a missing native module
-    // could break evaluation, the whole screen would fail to mount — theme,
-    // reminders and every navigation link with it — over one optional feature.
+describe('screens whose native modules are absent', () => {
+  it('loads every module the Settings screen pulls in', () => {
+    // Settings reaches expo-document-picker, expo-file-system and expo-sharing
+    // through export/import, and expo-notifications through the reminder sync.
+    // A throw from any of them used to stop the screen mounting at all, so
+    // theme, the reminder switch and all six navigation links went with it.
     expect(typeof parseImportSnapshot).toBe('function');
     expect(typeof buildExportSnapshot).toBe('function');
+    expect(typeof rescheduleAllReminders).toBe('function');
+    expect(typeof cancelAllReminders).toBe('function');
+    expect(typeof scheduleBillReminder).toBe('function');
+    expect(typeof cancelBillReminder).toBe('function');
+  });
+
+  it('loads the report generator the Reports screen pulls in', () => {
+    expect(typeof generateReportPdf).toBe('function');
   });
 
   it('still parses a backup file', () => {
-    const raw = JSON.parse(JSON.stringify(emptySnapshot()));
-
-    expect(parseImportSnapshot(raw).version).toBe(1);
+    expect(parseImportSnapshot(JSON.parse(JSON.stringify(emptySnapshot()))).version).toBe(1);
   });
 
   it('still reads the database for an export', async () => {
-    const db = setup();
-
-    const snapshot = await buildExportSnapshot(db);
+    const snapshot = await buildExportSnapshot(setup());
 
     expect(snapshot.version).toBe(1);
     expect(snapshot.data.wallets).toEqual([]);
@@ -93,5 +102,9 @@ describe('settings data features when their native modules are absent', () => {
     await replaceAllData(db, emptySnapshot());
 
     expect(db.select().from(wallets).all()).toEqual([]);
+  });
+
+  it('still reads the reminder preference, which is only a database lookup', async () => {
+    expect(await remindersAreEnabled(setup())).toBe(true);
   });
 });

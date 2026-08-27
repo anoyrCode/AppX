@@ -1,6 +1,3 @@
-import * as Print from 'expo-print';
-import * as Sharing from 'expo-sharing';
-
 import { formatCurrency } from '@/lib/formatCurrency';
 import type { ReportData } from './calculateReportData';
 
@@ -40,6 +37,14 @@ export async function generateReportPdf(
   periodLabel: string,
   categoryById: Map<string, ReportCategoryInfo>
 ): Promise<void> {
+  // Required here rather than at the top of the file: these are native modules,
+  // and a build without them throws on import. At module scope that would stop
+  // this file evaluating and take the Reports screen down with it, rather than
+  // just the export button. buildReportHtml above needs neither, so it stays
+  // usable and testable either way.
+  const Print = require('expo-print') as typeof import('expo-print');
+  const Sharing = require('expo-sharing') as typeof import('expo-sharing');
+
   const html = buildReportHtml(data, periodLabel, categoryById);
   const { uri } = await Print.printToFileAsync({ html });
   await Sharing.shareAsync(uri);
