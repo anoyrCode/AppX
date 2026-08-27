@@ -166,6 +166,39 @@ describe('replaceAllData', () => {
 
     expect(mockScheduleNotificationAsync).toHaveBeenCalledTimes(1);
   });
+
+  it('keeps the original data untouched when the snapshot fails partway through insert', async () => {
+    const db = setup();
+    await createWalletRepository(db).create({ name: 'Dompet Asli', type: 'cash', initialBalance: 1_000_000 });
+    expect(db.select().from(wallets).all()).toHaveLength(1);
+
+    // Every required table key is present, so parseImportSnapshot accepts it —
+    // but the wallet row's shape doesn't match the schema, so the insert
+    // inside replaceAllData throws partway through.
+    const malformed = {
+      version: 1,
+      exportedAt: '2026-08-21T00:00:00.000Z',
+      data: {
+        wallets: [{ totally: 'wrong', shape: true }],
+        categories: [],
+        transactions: [],
+        budgets: [],
+        goals: [],
+        goalAllocations: [],
+        bills: [],
+        billPayments: [],
+        tasks: [],
+        taskCompletions: [],
+        appSettings: { id: 'singleton', theme: 'system', remindersEnabled: true },
+      },
+    };
+    const snapshot = parseImportSnapshot(malformed as never);
+
+    await expect(replaceAllData(db, snapshot)).rejects.toThrow();
+
+    // A failed import must not destroy the user's existing data.
+    expect(db.select().from(wallets).all()).toHaveLength(1);
+  });
 });
 
 describe('pickAndImportFile', () => {

@@ -90,35 +90,46 @@ export function parseImportSnapshot(raw: unknown): ExportSnapshot {
  * id on .create(), which would break every foreign key in imported data, so
  * this writes directly against the schema tables instead. Insert order is
  * parents-before-children to satisfy foreign keys.
+ *
+ * The delete+insert runs inside a single DB transaction: a malformed or
+ * partially-invalid snapshot can fail partway through the inserts (e.g. a
+ * row with the wrong shape), and without a transaction that would leave the
+ * user's original data already deleted with nothing usable in its place —
+ * silent, unrecoverable data loss. The transaction callback must stay
+ * synchronous (drizzle's sqlite transaction() is sync), so
+ * rescheduleAllReminders runs after it commits, not inside it.
  */
 export async function replaceAllData(
   db: BaseSQLiteDatabase<any, any>,
   snapshot: ExportSnapshot
 ): Promise<void> {
-  db.delete(taskCompletions).run();
-  db.delete(tasks).run();
-  db.delete(billPayments).run();
-  db.delete(bills).run();
-  db.delete(goalAllocations).run();
-  db.delete(goals).run();
-  db.delete(budgets).run();
-  db.delete(transactions).run();
-  db.delete(categories).run();
-  db.delete(wallets).run();
-  db.delete(appSettings).run();
-
   const { data } = snapshot;
-  if (data.wallets.length > 0) db.insert(wallets).values(data.wallets).run();
-  if (data.categories.length > 0) db.insert(categories).values(data.categories).run();
-  if (data.budgets.length > 0) db.insert(budgets).values(data.budgets).run();
-  if (data.transactions.length > 0) db.insert(transactions).values(data.transactions).run();
-  if (data.goals.length > 0) db.insert(goals).values(data.goals).run();
-  if (data.goalAllocations.length > 0) db.insert(goalAllocations).values(data.goalAllocations).run();
-  if (data.bills.length > 0) db.insert(bills).values(data.bills).run();
-  if (data.billPayments.length > 0) db.insert(billPayments).values(data.billPayments).run();
-  if (data.tasks.length > 0) db.insert(tasks).values(data.tasks).run();
-  if (data.taskCompletions.length > 0) db.insert(taskCompletions).values(data.taskCompletions).run();
-  db.insert(appSettings).values(data.appSettings).run();
+
+  db.transaction((tx) => {
+    tx.delete(taskCompletions).run();
+    tx.delete(tasks).run();
+    tx.delete(billPayments).run();
+    tx.delete(bills).run();
+    tx.delete(goalAllocations).run();
+    tx.delete(goals).run();
+    tx.delete(budgets).run();
+    tx.delete(transactions).run();
+    tx.delete(categories).run();
+    tx.delete(wallets).run();
+    tx.delete(appSettings).run();
+
+    if (data.wallets.length > 0) tx.insert(wallets).values(data.wallets).run();
+    if (data.categories.length > 0) tx.insert(categories).values(data.categories).run();
+    if (data.budgets.length > 0) tx.insert(budgets).values(data.budgets).run();
+    if (data.transactions.length > 0) tx.insert(transactions).values(data.transactions).run();
+    if (data.goals.length > 0) tx.insert(goals).values(data.goals).run();
+    if (data.goalAllocations.length > 0) tx.insert(goalAllocations).values(data.goalAllocations).run();
+    if (data.bills.length > 0) tx.insert(bills).values(data.bills).run();
+    if (data.billPayments.length > 0) tx.insert(billPayments).values(data.billPayments).run();
+    if (data.tasks.length > 0) tx.insert(tasks).values(data.tasks).run();
+    if (data.taskCompletions.length > 0) tx.insert(taskCompletions).values(data.taskCompletions).run();
+    tx.insert(appSettings).values(data.appSettings).run();
+  });
 
   // Imported notificationIds belong to whatever device/OS instance produced
   // the export and are meaningless here — give every still-active bill/task
