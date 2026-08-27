@@ -1,5 +1,3 @@
-import { File, Paths } from 'expo-file-system';
-import * as Sharing from 'expo-sharing';
 import type { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core';
 
 import { createAppSettingsRepository } from '@/features/settings/appSettingsRepository';
@@ -99,6 +97,14 @@ export async function buildExportSnapshot(db: BaseSQLiteDatabase<any, any>): Pro
  * is otherwise held under SQLCipher. Cache lets the system reclaim them.
  */
 export async function exportDataToFile(snapshot: ExportSnapshot): Promise<void> {
+  // Required here rather than at the top of the file: these are native modules,
+  // and a build that lacks them throws on import. At module scope that would
+  // break every importer of this file — the Settings screen pulls it in, so a
+  // single unavailable module would take the whole screen down, navigation and
+  // all. Deferred, the failure is contained to the one action that needs them.
+  const { File, Paths } = require('expo-file-system') as typeof import('expo-file-system');
+  const Sharing = require('expo-sharing') as typeof import('expo-sharing');
+
   const file = new File(Paths.cache, `appx-backup-${Date.now()}.json`);
   file.write(JSON.stringify(snapshot, null, 2));
   await Sharing.shareAsync(file.uri);

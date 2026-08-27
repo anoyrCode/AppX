@@ -1,5 +1,3 @@
-import * as DocumentPicker from 'expo-document-picker';
-import { File } from 'expo-file-system';
 import type { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core';
 
 import {
@@ -151,6 +149,14 @@ export interface ImportResult {
 export async function pickAndImportFile(
   db: BaseSQLiteDatabase<any, any>
 ): Promise<ImportResult | null> {
+  // Required here rather than at the top of the file: these are native modules,
+  // and a build that lacks them throws on import. At module scope that would
+  // break every importer of this file — the Settings screen pulls it in, so a
+  // single unavailable module would take the whole screen down, navigation and
+  // all. Deferred, the failure is contained to the one action that needs them.
+  const DocumentPicker = require('expo-document-picker') as typeof import('expo-document-picker');
+  const { File } = require('expo-file-system') as typeof import('expo-file-system');
+
   // copyToCacheDirectory (true by default, made explicit here) copies the
   // picked file into the app's cache directory — expo-file-system can't
   // always read a picker's raw uri immediately otherwise (e.g. an Android
