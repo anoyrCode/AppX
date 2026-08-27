@@ -1,13 +1,15 @@
-import { Pressable, StyleSheet, Text, type PressableProps } from 'react-native';
+import { StyleSheet, Text, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 
+import { PressableScale } from '@/components/ui/pressable-scale';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 export type ButtonVariant = 'primary' | 'ghost' | 'danger';
 
-export type ButtonProps = Omit<PressableProps, 'children'> & {
+export type ButtonProps = Omit<PressableProps, 'children' | 'style'> & {
   label: string;
   variant?: ButtonVariant;
+  style?: StyleProp<ViewStyle>;
 };
 
 /**
@@ -30,17 +32,12 @@ export function Button({ label, variant = 'primary', style, ...rest }: ButtonPro
   }[variant];
 
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
-      style={(state) => [
-        styles.container,
-        container,
-        state.pressed && styles.pressed,
-        typeof style === 'function' ? style(state) : style,
-      ]}
+      style={[styles.container, container, style]}
       {...rest}>
       <Text style={[styles.label, { color: labelColor }]}>{label}</Text>
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -53,6 +50,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  pressed: { opacity: 0.75 },
   label: { fontSize: 15, fontWeight: '600' },
 });

@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
 import { Card } from '@/components/ui/card';
+import { PressableScale } from '@/components/ui/pressable-scale';
 import { IconBadge } from '@/components/ui/icon-badge';
 import { Spacing } from '@/constants/theme';
 import { withAlpha } from '@/features/category/categoryOptions';
@@ -17,11 +18,10 @@ export function CategoryListItem({ category, onPress }: CategoryListItemProps) {
   const theme = useTheme();
 
   return (
-    <Pressable
+    <PressableScale
       testID={`category-item-${category.id}`}
       accessibilityRole="button"
-      onPress={() => onPress?.(category)}
-      style={({ pressed }) => pressed && styles.pressed}>
+      onPress={() => onPress?.(category)}>
       <Card style={styles.card}>
         <IconBadge
           name={category.icon as keyof typeof Ionicons.glyphMap}
@@ -33,7 +33,7 @@ export function CategoryListItem({ category, onPress }: CategoryListItemProps) {
         </Text>
         <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
       </Card>
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -44,6 +44,5 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
     paddingVertical: Spacing.two + 2,
   },
-  pressed: { opacity: 0.7 },
   name: { flex: 1, fontSize: 15, fontWeight: '600' },
 });

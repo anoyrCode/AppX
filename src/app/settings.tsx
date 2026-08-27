@@ -1,10 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { Card } from '@/components/ui/card';
 import { IconBadge } from '@/components/ui/icon-badge';
+import { PressableScale } from '@/components/ui/pressable-scale';
 import { Screen } from '@/components/ui/screen';
 import { ScreenHeader } from '@/components/ui/screen-header';
 import { SegmentedControl } from '@/components/ui/segmented-control';
@@ -104,12 +105,11 @@ export default function SettingsScreen() {
 
       <Card style={styles.section}>
         <Text style={[styles.sectionTitle, { color: theme.text }]}>Data</Text>
-        <Pressable
+        <PressableScale
           testID="settings-export-button"
           accessibilityRole="button"
           onPress={handleExport}
-          disabled={exporting}
-          style={({ pressed }) => pressed && styles.pressed}>
+          disabled={exporting}>
           <View style={styles.row}>
             <IconBadge name="download-outline" />
             <View style={styles.rowText}>
@@ -122,13 +122,13 @@ export default function SettingsScreen() {
             </View>
             <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
           </View>
-        </Pressable>
+        </PressableScale>
 
-        <Pressable
+        <PressableScale
           testID="settings-import-button"
           accessibilityRole="button"
           onPress={handleImport}
-          style={({ pressed }) => pressed && styles.pressed}>
+          >
           <View style={styles.row}>
             <IconBadge name="cloud-upload-outline" />
             <View style={styles.rowText}>
@@ -139,15 +139,15 @@ export default function SettingsScreen() {
             </View>
             <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
           </View>
-        </Pressable>
+        </PressableScale>
       </Card>
 
       <View style={styles.menu}>
-        <Pressable
+        <PressableScale
           testID="settings-transaction-link"
           accessibilityRole="button"
           onPress={() => router.push('/transaction')}
-          style={({ pressed }) => pressed && styles.pressed}>
+          >
           <Card style={styles.row}>
             <IconBadge name="receipt-outline" />
             <View style={styles.rowText}>
@@ -158,13 +158,13 @@ export default function SettingsScreen() {
             </View>
             <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
           </Card>
-        </Pressable>
+        </PressableScale>
 
-        <Pressable
+        <PressableScale
           testID="settings-category-link"
           accessibilityRole="button"
           onPress={() => router.push('/category')}
-          style={({ pressed }) => pressed && styles.pressed}>
+          >
           <Card style={styles.row}>
             <IconBadge name="pricetags-outline" />
             <View style={styles.rowText}>
@@ -175,13 +175,13 @@ export default function SettingsScreen() {
             </View>
             <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
           </Card>
-        </Pressable>
+        </PressableScale>
 
-        <Pressable
+        <PressableScale
           testID="settings-goals-link"
           accessibilityRole="button"
           onPress={() => router.push('/goals')}
-          style={({ pressed }) => pressed && styles.pressed}>
+          >
           <Card style={styles.row}>
             <IconBadge name="flag-outline" />
             <View style={styles.rowText}>
@@ -192,13 +192,13 @@ export default function SettingsScreen() {
             </View>
             <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
           </Card>
-        </Pressable>
+        </PressableScale>
 
-        <Pressable
+        <PressableScale
           testID="settings-bills-link"
           accessibilityRole="button"
           onPress={() => router.push('/bills')}
-          style={({ pressed }) => pressed && styles.pressed}>
+          >
           <Card style={styles.row}>
             <IconBadge name="calendar-outline" />
             <View style={styles.rowText}>
@@ -209,13 +209,13 @@ export default function SettingsScreen() {
             </View>
             <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
           </Card>
-        </Pressable>
+        </PressableScale>
 
-        <Pressable
+        <PressableScale
           testID="settings-reports-link"
           accessibilityRole="button"
           onPress={() => router.push('/reports')}
-          style={({ pressed }) => pressed && styles.pressed}>
+          >
           <Card style={styles.row}>
             <IconBadge name="document-text-outline" />
             <View style={styles.rowText}>
@@ -226,13 +226,13 @@ export default function SettingsScreen() {
             </View>
             <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
           </Card>
-        </Pressable>
+        </PressableScale>
 
-        <Pressable
+        <PressableScale
           testID="settings-tasks-link"
           accessibilityRole="button"
           onPress={() => router.push('/tasks')}
-          style={({ pressed }) => pressed && styles.pressed}>
+          >
           <Card style={styles.row}>
             <IconBadge name="checkbox-outline" />
             <View style={styles.rowText}>
@@ -243,7 +243,7 @@ export default function SettingsScreen() {
             </View>
             <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
           </Card>
-        </Pressable>
+        </PressableScale>
       </View>
     </Screen>
   );
@@ -258,7 +258,6 @@ const styles = StyleSheet.create({
   infoValue: { fontSize: 14, fontWeight: '600' },
   menu: { gap: Spacing.two },
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
-  pressed: { opacity: 0.7 },
   rowText: { flex: 1, gap: 2 },
   rowTitle: { fontSize: 15, fontWeight: '600' },
   rowSubtitle: { fontSize: 12, lineHeight: 17 },

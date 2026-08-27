@@ -1,4 +1,6 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import Animated, { useAnimatedStyle, withSpring } from 'react-native-reanimated';
 
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -21,9 +23,41 @@ export function SegmentedControl<T extends string>({
   onChange,
 }: SegmentedControlProps<T>) {
   const theme = useTheme();
+  const [trackWidth, setTrackWidth] = useState(0);
+
+  const selectedIndex = Math.max(
+    0,
+    options.findIndex((option) => option.value === value)
+  );
+  const segmentWidth = trackWidth > 0 ? trackWidth / options.length : 0;
+
+  // A single highlight slides between segments rather than the colour jumping
+  // from one pill to the next — the movement is what shows the two options are
+  // one control with a position, not two separate buttons.
+  const thumbStyle = useAnimatedStyle(() => ({
+    width: segmentWidth,
+    transform: [
+      { translateX: withSpring(selectedIndex * segmentWidth, { damping: 20, stiffness: 220 }) },
+    ],
+  }));
+
+  const handleLayout = (event: LayoutChangeEvent) => {
+    // The thumb lives inside the container's padding, so the travel area is
+    // the measured width minus that padding on both sides.
+    setTrackWidth(event.nativeEvent.layout.width - Spacing.half * 2);
+  };
 
   return (
-    <View style={[styles.container, { backgroundColor: theme.surfaceMuted }]}>
+    <View
+      onLayout={handleLayout}
+      style={[styles.container, { backgroundColor: theme.surfaceMuted }]}>
+      {trackWidth > 0 && (
+        <Animated.View
+          pointerEvents="none"
+          style={[styles.thumb, { backgroundColor: theme.primary }, thumbStyle]}
+        />
+      )}
+
       {options.map((option) => {
         const selected = option.value === value;
         return (
@@ -33,7 +67,7 @@ export function SegmentedControl<T extends string>({
             accessibilityRole="button"
             accessibilityState={{ selected }}
             onPress={() => onChange(option.value)}
-            style={[styles.segment, selected && { backgroundColor: theme.primary }]}>
+            style={styles.segment}>
             <Text style={[styles.label, { color: selected ? '#FFFFFF' : theme.textSecondary }]}>
               {option.label}
             </Text>
@@ -50,6 +84,13 @@ const styles = StyleSheet.create({
     borderRadius: Radius.pill,
     padding: Spacing.half,
   },
+  thumb: {
+    position: 'absolute',
+    top: Spacing.half,
+    left: Spacing.half,
+    bottom: Spacing.half,
+    borderRadius: Radius.pill,
+  },
   segment: {
     flex: 1,
     paddingVertical: Spacing.two,
@@ -58,4 +99,3 @@ const styles = StyleSheet.create({
   },
   label: { fontSize: 14, fontWeight: '600' },
 });
-

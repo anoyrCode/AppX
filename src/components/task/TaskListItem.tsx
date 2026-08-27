@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { Card } from '@/components/ui/card';
+import { PressableScale } from '@/components/ui/pressable-scale';
 import { PriorityTag } from '@/components/task/PriorityTag';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -21,11 +22,10 @@ export function TaskListItem({ progress, onPress }: TaskListItemProps) {
   const dateColor = isOverdue ? theme.expense : theme.textSecondary;
 
   return (
-    <Pressable
+    <PressableScale
       testID={`task-item-${progress.task.id}`}
       accessibilityRole="button"
-      onPress={() => onPress?.(progress)}
-      style={({ pressed }) => pressed && styles.pressed}>
+      onPress={() => onPress?.(progress)}>
       <Card style={styles.card}>
         <View
           style={[
@@ -45,13 +45,12 @@ export function TaskListItem({ progress, onPress }: TaskListItemProps) {
         </View>
         <PriorityTag priority={progress.task.priority} />
       </Card>
-    </Pressable>
+    </PressableScale>
   );
 }
 
 const styles = StyleSheet.create({
   card: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
-  pressed: { opacity: 0.7 },
   checkbox: {
     width: 22,
     height: 22,

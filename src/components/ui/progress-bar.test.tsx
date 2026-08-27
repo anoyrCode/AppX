@@ -23,4 +23,17 @@ describe('ProgressBar', () => {
       expect.arrayContaining([expect.objectContaining({ width: '0%' })])
     );
   });
+
+  it('settles on the new percentage when it changes', async () => {
+    // The fill animates rather than jumping; what matters here is that it ends
+    // up at the right width, since the animation itself only runs on a device.
+    const { getByTestId, rerender } = await render(<ProgressBar testID="bar" percent={20} />);
+
+    await rerender(<ProgressBar testID="bar" percent={65} />);
+
+    expect(getByTestId('bar-fill').props.style).toEqual(
+      expect.arrayContaining([expect.objectContaining({ width: '65%' })])
+    );
+    expect(getByTestId('bar').props.accessibilityValue).toEqual({ now: 65, min: 0, max: 100 });
+  });
 });

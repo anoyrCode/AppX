@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
 import { Card } from '@/components/ui/card';
+import { PressableScale } from '@/components/ui/pressable-scale';
 import { IconBadge } from '@/components/ui/icon-badge';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -35,11 +36,10 @@ export function WalletListItem({ wallet, onPress }: WalletListItemProps) {
   const isNegative = wallet.balance < 0;
 
   return (
-    <Pressable
+    <PressableScale
       testID={`wallet-item-${wallet.id}`}
       accessibilityRole="button"
-      onPress={() => onPress?.(wallet)}
-      style={({ pressed }) => pressed && styles.pressed}>
+      onPress={() => onPress?.(wallet)}>
       <Card style={styles.card}>
         <IconBadge name={WALLET_ICONS[wallet.type]} color={tint.glyph} background={tint.wash} />
         <Text style={[styles.name, { color: theme.text }]} numberOfLines={1}>
@@ -49,7 +49,7 @@ export function WalletListItem({ wallet, onPress }: WalletListItemProps) {
           {formatCurrency(wallet.balance)}
         </Text>
       </Card>
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -60,7 +60,6 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
     paddingVertical: Spacing.two + 2,
   },
-  pressed: { opacity: 0.7 },
   name: { flex: 1, fontSize: 15, fontWeight: '600' },
   balance: { fontSize: 15, fontWeight: '700' },
 });

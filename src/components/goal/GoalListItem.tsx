@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { Card } from '@/components/ui/card';
+import { PressableScale } from '@/components/ui/pressable-scale';
 import { ProgressBar } from '@/components/ui/progress-bar';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -19,11 +20,10 @@ export function GoalListItem({ progress, onPress }: GoalListItemProps) {
   const achieved = progress.status === 'achieved';
 
   return (
-    <Pressable
+    <PressableScale
       testID={`goal-item-${progress.goal.id}`}
       accessibilityRole="button"
-      onPress={() => onPress?.(progress)}
-      style={({ pressed }) => pressed && styles.pressed}>
+      onPress={() => onPress?.(progress)}>
       <Card style={styles.card}>
         <View style={styles.headerRow}>
           <Text style={[styles.name, { color: theme.text }]} numberOfLines={1}>
@@ -54,13 +54,12 @@ export function GoalListItem({ progress, onPress }: GoalListItemProps) {
           </Text>
         )}
       </Card>
-    </Pressable>
+    </PressableScale>
   );
 }
 
 const styles = StyleSheet.create({
   card: { gap: Spacing.two },
-  pressed: { opacity: 0.7 },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { Card } from '@/components/ui/card';
+import { PressableScale } from '@/components/ui/pressable-scale';
 import { IconBadge } from '@/components/ui/icon-badge';
 import { ProgressBar } from '@/components/ui/progress-bar';
 import { Spacing } from '@/constants/theme';
@@ -39,11 +40,10 @@ export function BudgetListItem({
       : theme.textSecondary;
 
   return (
-    <Pressable
+    <PressableScale
       testID={`budget-item-${progress.budget.id}`}
       accessibilityRole="button"
-      onPress={() => onPress?.(progress)}
-      style={({ pressed }) => pressed && styles.pressed}>
+      onPress={() => onPress?.(progress)}>
       <Card style={styles.card}>
         <View style={styles.header}>
           <IconBadge
@@ -72,13 +72,12 @@ export function BudgetListItem({
 
         <ProgressBar percent={progress.percentUsed} tone={progress.status} />
       </Card>
-    </Pressable>
+    </PressableScale>
   );
 }
 
 const styles = StyleSheet.create({
   card: { gap: Spacing.two },
-  pressed: { opacity: 0.7 },
   header: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   headerText: { flex: 1, gap: 2 },
   headerRight: { alignItems: 'flex-end', gap: 2 },

@@ -1,4 +1,11 @@
+import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 
 import { Radius } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -27,15 +34,25 @@ export function ProgressBar({ percent, tone = 'safe', onPrimary = false, testID 
 
   const trackColor = onPrimary ? 'rgba(255, 255, 255, 0.25)' : theme.surfaceMuted;
 
+  // The fill grows into place instead of snapping, so a figure that updates
+  // (spending against a budget, saving towards a goal) reads as movement
+  // rather than a redraw.
+  const progress = useSharedValue(clamped);
+  useEffect(() => {
+    progress.value = withTiming(clamped, { duration: 450, easing: Easing.out(Easing.cubic) });
+  }, [clamped, progress]);
+
+  const animatedFill = useAnimatedStyle(() => ({ width: `${progress.value}%` }));
+
   return (
     <View
       testID={testID}
       accessibilityRole="progressbar"
       accessibilityValue={{ now: Math.round(percent), min: 0, max: 100 }}
       style={[styles.track, { backgroundColor: trackColor }]}>
-      <View
+      <Animated.View
         testID={testID ? `${testID}-fill` : undefined}
-        style={[styles.fill, { width: `${clamped}%`, backgroundColor: fillColor }]}
+        style={[styles.fill, { backgroundColor: fillColor }, animatedFill]}
       />
     </View>
   );

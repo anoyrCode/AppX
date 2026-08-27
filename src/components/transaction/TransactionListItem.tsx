@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { Card } from '@/components/ui/card';
+import { PressableScale } from '@/components/ui/pressable-scale';
 import { IconBadge } from '@/components/ui/icon-badge';
 import { Spacing } from '@/constants/theme';
 import { withAlpha } from '@/features/category/categoryOptions';
@@ -32,11 +33,10 @@ export function TransactionListItem({
   const signedAmount = isExpense ? -transaction.amount : transaction.amount;
 
   return (
-    <Pressable
+    <PressableScale
       testID={`transaction-item-${transaction.id}`}
       accessibilityRole="button"
-      onPress={() => onPress?.(transaction)}
-      style={({ pressed }) => pressed && styles.pressed}>
+      onPress={() => onPress?.(transaction)}>
       <Card style={styles.card}>
         <IconBadge
           name={categoryIcon as keyof typeof Ionicons.glyphMap}
@@ -59,7 +59,7 @@ export function TransactionListItem({
           {formatCurrency(signedAmount)}
         </Text>
       </Card>
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -70,7 +70,6 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
     paddingVertical: Spacing.two + 2,
   },
-  pressed: { opacity: 0.7 },
   text: { flex: 1, gap: 2 },
   title: { fontSize: 15, fontWeight: '600' },
   meta: { fontSize: 12 },

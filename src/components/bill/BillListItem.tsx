@@ -1,6 +1,7 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { Card } from '@/components/ui/card';
+import { PressableScale } from '@/components/ui/pressable-scale';
 import { IconBadge } from '@/components/ui/icon-badge';
 import { Spacing } from '@/constants/theme';
 import { withAlpha } from '@/features/category/categoryOptions';
@@ -23,11 +24,10 @@ export function BillListItem({ progress, onPress }: BillListItemProps) {
   const amountColor = isOverdue ? theme.expense : theme.text;
 
   return (
-    <Pressable
+    <PressableScale
       testID={`bill-item-${progress.bill.id}`}
       accessibilityRole="button"
-      onPress={() => onPress?.(progress)}
-      style={({ pressed }) => pressed && styles.pressed}>
+      onPress={() => onPress?.(progress)}>
       <Card style={styles.card}>
         <IconBadge
           name={isPaid ? 'checkmark-circle' : isOverdue ? 'alert-circle' : 'receipt-outline'}
@@ -42,13 +42,12 @@ export function BillListItem({ progress, onPress }: BillListItemProps) {
         </View>
         <Text style={[styles.amount, { color: amountColor }]}>{formatCurrency(progress.bill.amount)}</Text>
       </Card>
-    </Pressable>
+    </PressableScale>
   );
 }
 
 const styles = StyleSheet.create({
   card: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
-  pressed: { opacity: 0.7 },
   text: { flex: 1, gap: 2 },
   name: { fontSize: 15, fontWeight: '600' },
   date: { fontSize: 12, fontWeight: '500' },
