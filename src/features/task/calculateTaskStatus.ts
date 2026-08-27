@@ -1,4 +1,4 @@
-import { addDays, addMonths } from '@/lib/formatDate';
+import { addDays, addMonths, startOfDay } from '@/lib/formatDate';
 import type { TaskCompletion } from './taskCompletionRepository';
 import type { Task, TaskRecurrence } from './taskRepository';
 
@@ -52,7 +52,7 @@ export function calculateTaskStatus(
 
     const status: TaskStatus = recurrenceEnded
       ? 'completed'
-      : nextDueDate.getTime() < today.getTime()
+      : startOfDay(nextDueDate).getTime() < startOfDay(today).getTime()
         ? 'overdue'
         : completionsCount > 0
           ? 'completed'

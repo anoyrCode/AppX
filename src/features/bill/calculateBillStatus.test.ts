@@ -72,6 +72,19 @@ describe('calculateBillStatus', () => {
     expect(progress.status).toBe('overdue');
   });
 
+  it('does not report overdue for a bill due later today, even in the afternoon', () => {
+    // Bills are saved with the time zeroed (startOfDay), but "today" comes
+    // from the wall clock — a same-day due date must not read as overdue
+    // just because the current time of day is past midnight.
+    const [progress] = calculateBillStatus(
+      [bill({ dueDate: new Date(2026, 7, 10, 0, 0, 0) })],
+      [],
+      new Date(2026, 7, 10, 14, 32, 0)
+    );
+
+    expect(progress.status).toBe('upcoming');
+  });
+
   it('reports paid and advances the next due date for a recurring bill just paid', () => {
     const [progress] = calculateBillStatus(
       [bill({ dueDate: new Date(2026, 7, 1), recurrence: 'monthly' })],

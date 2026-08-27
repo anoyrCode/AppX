@@ -1,4 +1,4 @@
-import { addDays, addMonths } from '@/lib/formatDate';
+import { addDays, addMonths, startOfDay } from '@/lib/formatDate';
 import type { BillPayment } from './billPaymentRepository';
 import type { Bill, BillRecurrence } from './billRepository';
 
@@ -52,7 +52,7 @@ export function calculateBillStatus(
 
     const status: BillStatus = recurrenceEnded
       ? 'paid'
-      : nextDueDate.getTime() < today.getTime()
+      : startOfDay(nextDueDate).getTime() < startOfDay(today).getTime()
         ? 'overdue'
         : paymentsCount > 0
           ? 'paid'

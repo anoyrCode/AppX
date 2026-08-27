@@ -72,6 +72,19 @@ describe('calculateTaskStatus', () => {
     expect(progress.status).toBe('overdue');
   });
 
+  it('does not report overdue for a task due later today, even in the afternoon', () => {
+    // Tasks are saved with the time zeroed (startOfDay), but "today" comes
+    // from the wall clock — a same-day due date must not read as overdue
+    // just because the current time of day is past midnight.
+    const [progress] = calculateTaskStatus(
+      [task({ dueDate: new Date(2026, 7, 10, 0, 0, 0) })],
+      [],
+      new Date(2026, 7, 10, 14, 32, 0)
+    );
+
+    expect(progress.status).toBe('upcoming');
+  });
+
   it('reports completed and advances the next due date for a recurring task just finished', () => {
     const [progress] = calculateTaskStatus(
       [task({ dueDate: new Date(2026, 7, 1), recurrence: 'monthly' })],
