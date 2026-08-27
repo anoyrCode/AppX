@@ -9,14 +9,11 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { useTheme } from '@/hooks/use-theme';
+import { computeDonutSegments, type DonutChartDatum } from './donutSegments';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
-export interface DonutChartDatum {
-  label: string;
-  value: number;
-  color: string;
-}
+export type { DonutChartDatum };
 
 export interface DonutChartProps {
   data: DonutChartDatum[];
@@ -37,6 +34,8 @@ interface ArcProps {
   offset: number;
   /** How much of the ring this arc covers. */
   fraction: number;
+  /** Stroke length withheld so this arc does not run into the next. */
+  gapLength: number;
   circumference: number;
   radius: number;
   thickness: number;
@@ -54,6 +53,7 @@ function Arc({
   datum,
   offset,
   fraction,
+  gapLength,
   circumference,
   radius,
   thickness,
@@ -67,11 +67,8 @@ function Arc({
     sweep.value = withTiming(1, { duration: 650 + delay, easing: Easing.out(Easing.cubic) });
   }, [sweep, delay, fraction]);
 
-  // A hairline gap keeps neighbouring colours from bleeding into each other.
-  const gap = fraction < 0.02 ? 0 : circumference * 0.004;
-
   const animatedProps = useAnimatedProps(() => {
-    const length = Math.max(0, fraction * circumference * sweep.value - gap);
+    const length = Math.max(0, fraction * circumference * sweep.value - gapLength);
     return {
       strokeDasharray: [length, circumference - length],
       strokeDashoffset: -(offset * circumference),
@@ -103,8 +100,8 @@ function Arc({
  */
 export function DonutChart({
   data,
-  radius = 70,
-  thickness = 22,
+  radius = 58,
+  thickness = 16,
   centerLabel,
   centerValue,
   testID,
@@ -116,16 +113,7 @@ export function DonutChart({
   const strokeRadius = radius - thickness / 2;
   const circumference = 2 * Math.PI * strokeRadius;
 
-  const segments = data.filter((datum) => datum.value > 0);
-  const total = segments.reduce((sum, datum) => sum + datum.value, 0);
-
-  let running = 0;
-  const arcs = segments.map((datum, index) => {
-    const fraction = total === 0 ? 0 : datum.value / total;
-    const arc = { datum, fraction, offset: running, index };
-    running += fraction;
-    return arc;
-  });
+  const arcs = computeDonutSegments(data, circumference);
 
   return (
     <View testID={testID} style={[styles.container, { width: size, height: size }]}>
@@ -140,18 +128,19 @@ export function DonutChart({
             strokeWidth={thickness}
             fill="none"
           />
-          {arcs.map((arc) => (
+          {arcs.map((arc, index) => (
             <Arc
-              key={`${arc.datum.label}-${arc.index}`}
-              testID={testID ? `${testID}-arc-${arc.index}` : undefined}
+              key={`${arc.datum.label}-${index}`}
+              testID={testID ? `${testID}-arc-${index}` : undefined}
               datum={arc.datum}
               offset={arc.offset}
               fraction={arc.fraction}
+              gapLength={arc.gapLength}
               circumference={circumference}
               radius={strokeRadius}
               thickness={thickness}
               size={size}
-              delay={arc.index * 90}
+              delay={index * 90}
             />
           ))}
         </G>

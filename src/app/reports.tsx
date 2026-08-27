@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { CategorySpendingRow } from '@/components/statistics/CategorySpendingRow';
+import { CategoryLegend } from '@/components/reports/CategoryLegend';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { DonutChart } from '@/components/ui/donut-chart';
@@ -141,7 +141,9 @@ export default function ReportsScreen() {
                   Belum ada pengeluaran pada periode ini.
                 </Text>
               ) : (
-                <>
+                // Ring on the left, key on the right, as in the mockup. Stacked,
+                // the card ran the height of the screen for a handful of rows.
+                <View style={styles.chartRow}>
                   <DonutChart
                     testID="reports-chart"
                     centerLabel="Total"
@@ -155,21 +157,18 @@ export default function ReportsScreen() {
                       };
                     })}
                   />
-                  <View style={styles.categoryList}>
-                    {data.categorySpending.map((entry) => {
+                  <CategoryLegend
+                    entries={data.categorySpending.map((entry) => {
                       const category = categoryById.get(entry.categoryId);
-                      return (
-                        <CategorySpendingRow
-                          key={entry.categoryId}
-                          name={category?.name ?? 'Kategori terhapus'}
-                          color={category?.color ?? theme.textSecondary}
-                          amount={entry.amount}
-                          percent={entry.percent}
-                        />
-                      );
+                      return {
+                        name: category?.name ?? 'Kategori terhapus',
+                        color: category?.color ?? theme.textSecondary,
+                        amount: entry.amount,
+                        percent: entry.percent,
+                      };
                     })}
-                  </View>
-                </>
+                  />
+                </View>
               )}
             </Card>
 
@@ -204,6 +203,6 @@ const styles = StyleSheet.create({
   statValue: { fontSize: 15, fontWeight: '700' },
   categoryCard: { gap: Spacing.three },
   categoryTitle: { fontSize: 15, fontWeight: '600' },
-  categoryList: { gap: Spacing.three },
+  chartRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
   categoryEmpty: { fontSize: 13 },
 });
