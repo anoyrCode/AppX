@@ -8,14 +8,21 @@ export interface AppSettingsRow {
   id: string;
   theme: ThemePreference;
   remindersEnabled: boolean;
+  onboardingCompleted: boolean;
 }
 
 const SINGLETON_ID = 'singleton';
-const DEFAULTS: AppSettingsRow = { id: SINGLETON_ID, theme: 'system', remindersEnabled: true };
+const DEFAULTS: AppSettingsRow = {
+  id: SINGLETON_ID,
+  theme: 'system',
+  remindersEnabled: true,
+  onboardingCompleted: false,
+};
 
 export interface UpdateAppSettingsInput {
   theme?: ThemePreference;
   remindersEnabled?: boolean;
+  onboardingCompleted?: boolean;
 }
 
 export function createAppSettingsRepository(db: BaseSQLiteDatabase<any, any>) {

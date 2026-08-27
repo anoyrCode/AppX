@@ -86,12 +86,35 @@ export const MIGRATIONS: string[] = [
   `CREATE TABLE IF NOT EXISTS app_settings (
     id TEXT PRIMARY KEY,
     theme TEXT NOT NULL,
-    reminders_enabled INTEGER NOT NULL
+    reminders_enabled INTEGER NOT NULL,
+    onboarding_completed INTEGER NOT NULL DEFAULT 0
   )`,
+];
+
+/**
+ * Columns added to tables that already shipped. The CREATE TABLE statements
+ * above carry them too (for fresh installs), but an existing database already
+ * has the table, so `IF NOT EXISTS` skips it and the column would never
+ * arrive. SQLite has no `ADD COLUMN IF NOT EXISTS`, and re-running a plain
+ * ALTER throws once the column is there — so each one is applied only after
+ * checking the live table.
+ *
+ * Every addition must be NOT NULL DEFAULT ... or nullable: existing rows are
+ * backfilled with the default.
+ */
+const COLUMN_ADDITIONS = [
+  { table: 'app_settings', column: 'onboarding_completed', definition: 'INTEGER NOT NULL DEFAULT 0' },
 ];
 
 export function runMigrations(db: BaseSQLiteDatabase<any, any>) {
   for (const statement of MIGRATIONS) {
     db.run(sql.raw(statement));
+  }
+
+  for (const { table, column, definition } of COLUMN_ADDITIONS) {
+    const columns = db.all(sql.raw(`PRAGMA table_info(${table})`)) as { name: string }[];
+    if (!columns.some((existing) => existing.name === column)) {
+      db.run(sql.raw(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`));
+    }
   }
 }

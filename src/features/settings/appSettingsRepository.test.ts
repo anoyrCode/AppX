@@ -58,4 +58,22 @@ describe('appSettingsRepository', () => {
     expect(settings.theme).toBe('light');
     expect(settings.remindersEnabled).toBe(true);
   });
+
+  it('starts with onboarding not yet completed', async () => {
+    const repo = setup();
+
+    expect((await repo.get()).onboardingCompleted).toBe(false);
+  });
+
+  it('marks onboarding completed without disturbing the other settings', async () => {
+    const repo = setup();
+    await repo.update({ theme: 'dark', remindersEnabled: false });
+
+    await repo.update({ onboardingCompleted: true });
+
+    const settings = await repo.get();
+    expect(settings.onboardingCompleted).toBe(true);
+    expect(settings.theme).toBe('dark');
+    expect(settings.remindersEnabled).toBe(false);
+  });
 });
