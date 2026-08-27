@@ -36,6 +36,7 @@ import { runMigrations } from '../../db/migrations';
 import { categories, transactions, wallets } from '../../db/schema';
 import { createWalletRepository } from '../wallet/walletRepository';
 import { createAppSettingsRepository } from './appSettingsRepository';
+import { subscribeToAppSettings } from './appSettingsEvents';
 import { parseImportSnapshot, pickAndImportFile, replaceAllData } from './importData';
 import type { ExportSnapshot } from './exportData';
 
@@ -199,6 +200,20 @@ describe('replaceAllData', () => {
 
     // A failed import must not destroy the user's existing data.
     expect(db.select().from(wallets).all()).toHaveLength(1);
+  });
+
+  it('announces the settings change so the cached theme is not left stale', async () => {
+    const db = setup();
+    const seen: string[] = [];
+    const unsubscribe = subscribeToAppSettings(() => seen.push('changed'));
+
+    try {
+      await replaceAllData(db, baseSnapshot());
+    } finally {
+      unsubscribe();
+    }
+
+    expect(seen).toHaveLength(1);
   });
 
   it('accepts a backup written before onboarding_completed existed', async () => {

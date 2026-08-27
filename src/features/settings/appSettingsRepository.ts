@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm';
 import type { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core';
 import { appSettings } from '../../db/schema';
+import { notifyAppSettingsChanged } from './appSettingsEvents';
 
 export type ThemePreference = 'light' | 'dark' | 'system';
 
@@ -42,9 +43,12 @@ export function createAppSettingsRepository(db: BaseSQLiteDatabase<any, any>) {
         db.insert(appSettings)
           .values({ ...DEFAULTS, ...input })
           .run();
-        return;
+      } else {
+        db.update(appSettings).set(input).where(eq(appSettings.id, SINGLETON_ID)).run();
       }
-      db.update(appSettings).set(input).where(eq(appSettings.id, SINGLETON_ID)).run();
+      // Wakes ThemePreferenceProvider, which caches the theme from startup and
+      // would otherwise keep rendering the old one until the next launch.
+      notifyAppSettingsChanged();
     },
   };
 }

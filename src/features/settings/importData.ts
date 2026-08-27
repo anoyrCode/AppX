@@ -15,6 +15,7 @@ import {
   transactions,
   wallets,
 } from '@/db/schema';
+import { notifyAppSettingsChanged } from '@/features/settings/appSettingsEvents';
 import { rescheduleAllReminders } from '@/features/settings/reminderSync';
 import type { ExportSnapshot } from './exportData';
 
@@ -130,6 +131,11 @@ export async function replaceAllData(
     if (data.taskCompletions.length > 0) tx.insert(taskCompletions).values(data.taskCompletions).run();
     tx.insert(appSettings).values(data.appSettings).run();
   });
+
+  // The settings row was written directly above rather than through the
+  // repository, so nothing has announced the change yet — without this the
+  // imported theme would not take effect until the next launch.
+  notifyAppSettingsChanged();
 
   // Imported notificationIds belong to whatever device/OS instance produced
   // the export and are meaningless here — give every still-active bill/task
