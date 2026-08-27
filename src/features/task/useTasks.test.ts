@@ -3,6 +3,7 @@ import { drizzle } from 'drizzle-orm/better-sqlite3';
 import type { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core';
 import { renderHook, act, waitFor } from '@testing-library/react-native';
 import { runMigrations } from '../../db/migrations';
+import { createAppSettingsRepository } from '../settings/appSettingsRepository';
 import { useTasks } from './useTasks';
 
 let mockUuidCounter = 0;
@@ -66,6 +67,30 @@ describe('useTasks', () => {
     expect(mockScheduleNotificationAsync).toHaveBeenCalledTimes(1);
     expect(result.current.progress).toHaveLength(1);
     expect(result.current.progress[0].status).toBe('upcoming');
+  });
+
+  it('does not schedule a reminder for a new task while reminders are switched off', async () => {
+    // Same contract as bills: the global switch has to hold for anything
+    // created after it was turned off, not just what existed at the time.
+    await createAppSettingsRepository(mockDb).update({ remindersEnabled: false });
+    mockScheduleNotificationAsync.mockClear();
+
+    const { result } = await renderHook(() => useTasks());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await act(async () => {
+      await result.current.createTask({
+        title: 'Bayar internet',
+        dueDate: new Date(2026, 8, 24),
+        priority: 'medium',
+        recurrence: 'once',
+        recurrenceEndDate: null,
+        maxOccurrences: null,
+      });
+    });
+
+    expect(mockScheduleNotificationAsync).not.toHaveBeenCalled();
+    expect(result.current.progress).toHaveLength(1);
   });
 
   it('marks a task complete, cancels the old reminder, and advances a recurring task to the next cycle', async () => {

@@ -3,6 +3,7 @@ import { drizzle } from 'drizzle-orm/better-sqlite3';
 import type { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core';
 import { renderHook, act, waitFor } from '@testing-library/react-native';
 import { runMigrations } from '../../db/migrations';
+import { createAppSettingsRepository } from '../settings/appSettingsRepository';
 import { useBills } from './useBills';
 
 let mockUuidCounter = 0;
@@ -68,6 +69,31 @@ describe('useBills', () => {
     expect(mockScheduleNotificationAsync).toHaveBeenCalledTimes(1);
     expect(result.current.progress).toHaveLength(1);
     expect(result.current.progress[0].status).toBe('upcoming');
+  });
+
+  it('does not schedule a reminder for a new bill while reminders are switched off', async () => {
+    // Turning the global switch off cancels the reminders that exist at that
+    // moment; anything created afterwards has to respect the setting too,
+    // otherwise notifications quietly come back.
+    await createAppSettingsRepository(mockDb).update({ remindersEnabled: false });
+    mockScheduleNotificationAsync.mockClear();
+
+    const { result } = await renderHook(() => useBills());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await act(async () => {
+      await result.current.createBill({
+        name: 'Listrik PLN',
+        amount: 350000,
+        dueDate: new Date(2026, 8, 24),
+        recurrence: 'once',
+        recurrenceEndDate: null,
+        maxPayments: null,
+      });
+    });
+
+    expect(mockScheduleNotificationAsync).not.toHaveBeenCalled();
+    expect(result.current.progress).toHaveLength(1);
   });
 
   it('marks a bill paid, cancels the old reminder, and advances a recurring bill to the next cycle', async () => {

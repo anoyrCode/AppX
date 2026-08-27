@@ -5,6 +5,7 @@ import { createBillPaymentRepository } from './billPaymentRepository';
 import { createBillRepository, type Bill, type CreateBillInput } from './billRepository';
 import { calculateBillStatus, type BillProgress } from './calculateBillStatus';
 import { cancelBillReminder, scheduleBillReminder } from './billNotifications';
+import { remindersAreEnabled } from '@/features/settings/reminderSync';
 
 export function useBills() {
   const db = useDb();
@@ -34,10 +35,13 @@ export function useBills() {
       if (bill.notificationId) {
         await cancelBillReminder(bill.notificationId);
       }
-      const notificationId = recurrenceEnded ? null : await scheduleBillReminder(bill, nextDueDate);
+      // Respect the global reminder switch: with it off, nothing new gets
+      // scheduled, or notifications would creep back in via newly added bills.
+      const wanted = !recurrenceEnded && (await remindersAreEnabled(db));
+      const notificationId = wanted ? await scheduleBillReminder(bill, nextDueDate) : null;
       await billRepo.update(bill.id, { notificationId });
     },
-    [billRepo]
+    [billRepo, db]
   );
 
   const createBill = useCallback(

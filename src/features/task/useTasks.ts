@@ -5,6 +5,7 @@ import { createTaskCompletionRepository } from './taskCompletionRepository';
 import { createTaskRepository, type CreateTaskInput, type Task } from './taskRepository';
 import { calculateTaskStatus, type TaskProgress } from './calculateTaskStatus';
 import { cancelTaskReminder, scheduleTaskReminder } from './taskNotifications';
+import { remindersAreEnabled } from '@/features/settings/reminderSync';
 
 export function useTasks() {
   const db = useDb();
@@ -34,10 +35,13 @@ export function useTasks() {
       if (task.notificationId) {
         await cancelTaskReminder(task.notificationId);
       }
-      const notificationId = recurrenceEnded ? null : await scheduleTaskReminder(task, nextDueDate);
+      // Respect the global reminder switch: with it off, nothing new gets
+      // scheduled, or notifications would creep back in via newly added tasks.
+      const wanted = !recurrenceEnded && (await remindersAreEnabled(db));
+      const notificationId = wanted ? await scheduleTaskReminder(task, nextDueDate) : null;
       await taskRepo.update(task.id, { notificationId });
     },
-    [taskRepo]
+    [taskRepo, db]
   );
 
   const createTask = useCallback(

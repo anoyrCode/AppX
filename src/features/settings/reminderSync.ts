@@ -7,6 +7,18 @@ import { cancelTaskReminder, scheduleTaskReminder } from '@/features/task/taskNo
 import { createTaskCompletionRepository } from '@/features/task/taskCompletionRepository';
 import { createTaskRepository } from '@/features/task/taskRepository';
 import { calculateTaskStatus } from '@/features/task/calculateTaskStatus';
+import { createAppSettingsRepository } from '@/features/settings/appSettingsRepository';
+
+/**
+ * Whether the user currently wants reminders at all.
+ *
+ * The global switch cancels existing reminders when it is turned off, but
+ * bills and tasks created afterwards must respect it too — otherwise
+ * notifications quietly reappear the next time something is added.
+ */
+export async function remindersAreEnabled(db: BaseSQLiteDatabase<any, any>): Promise<boolean> {
+  return (await createAppSettingsRepository(db).get()).remindersEnabled;
+}
 
 /** Cancels every currently-scheduled bill/task reminder and clears their stored notificationId. */
 export async function cancelAllReminders(db: BaseSQLiteDatabase<any, any>): Promise<void> {
