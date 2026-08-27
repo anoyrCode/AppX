@@ -89,8 +89,17 @@ export async function buildExportSnapshot(db: BaseSQLiteDatabase<any, any>): Pro
   };
 }
 
+/**
+ * Writes the snapshot out and hands it to the share sheet.
+ *
+ * The file goes to the cache directory, not the document directory: it is
+ * plaintext financial data whose only purpose is to be passed to whatever the
+ * user shares it to. In the document directory every export would be kept
+ * indefinitely — an unbounded pile of unencrypted copies of a database that
+ * is otherwise held under SQLCipher. Cache lets the system reclaim them.
+ */
 export async function exportDataToFile(snapshot: ExportSnapshot): Promise<void> {
-  const file = new File(Paths.document, `appx-backup-${Date.now()}.json`);
+  const file = new File(Paths.cache, `appx-backup-${Date.now()}.json`);
   file.write(JSON.stringify(snapshot, null, 2));
   await Sharing.shareAsync(file.uri);
 }

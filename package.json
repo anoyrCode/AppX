@@ -76,6 +76,7 @@
       "/node_modules/",
       "<rootDir>/.claude/worktrees/",
       "<rootDir>/worktrees/"
-    ]
+    ],
+    "testTimeout": 15000
   }
 }

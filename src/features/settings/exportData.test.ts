@@ -13,7 +13,7 @@ jest.mock('expo-file-system', () => ({
       mockFileWrite(content);
     }
   },
-  Paths: { document: 'file:///mock/documents/' },
+  Paths: { document: 'file:///mock/documents/', cache: 'file:///mock/cache/' },
 }));
 jest.mock('expo-sharing', () => ({
   shareAsync: (...args: unknown[]) => mockShareAsync(...args),
@@ -86,7 +86,7 @@ describe('exportDataToFile', () => {
     capturedFileArgs = [];
   });
 
-  it('writes the snapshot as JSON to a file under the documents directory and shares it', async () => {
+  it('writes the snapshot as JSON to a file under the cache directory and shares it', async () => {
     const snapshot = {
       version: 1 as const,
       exportedAt: '2026-08-21T00:00:00.000Z',
@@ -107,7 +107,10 @@ describe('exportDataToFile', () => {
 
     await exportDataToFile(snapshot);
 
-    expect(capturedFileArgs[0]).toBe('file:///mock/documents/');
+    // The backup is plaintext financial data and only exists to be handed to
+    // the share sheet; the cache directory lets the OS reclaim it, whereas the
+    // document directory would keep every export forever.
+    expect(capturedFileArgs[0]).toBe('file:///mock/cache/');
     expect(mockFileWrite).toHaveBeenCalledTimes(1);
     expect(JSON.parse(mockFileWrite.mock.calls[0][0]).version).toBe(1);
     expect(mockShareAsync).toHaveBeenCalledWith('file:///mock/appx-backup.json');
