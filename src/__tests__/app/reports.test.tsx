@@ -14,19 +14,6 @@ jest.mock('@/features/reports/generateReportPdf', () => ({
   generateReportPdf: (...args: unknown[]) => mockGenerateReportPdf(...args),
 }));
 
-// DonutChart's own test already covers its prop-mapping to react-native-gifted-charts
-// (donut-chart.test.tsx). That third-party package ships raw ESM in one of its
-// dependencies (gifted-charts-core) that Jest's default transform can't parse, so
-// pulling in the real component here would fail for a reason unrelated to what this
-// screen test verifies. Stub it down to just its testID, like BarChart needed no
-// stubbing in Statistics' screen test because it had no external dependency.
-jest.mock('@/components/ui/donut-chart', () => ({
-  DonutChart: (props: { testID?: string }) => {
-    const { View } = require('react-native');
-    return <View testID={props.testID} />;
-  },
-}));
-
 jest.mock('@/features/category/useCategories', () => ({
   useCategories: () => ({
     loading: false,

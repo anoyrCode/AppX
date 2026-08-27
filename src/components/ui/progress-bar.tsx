@@ -17,6 +17,11 @@ export interface ProgressBarProps {
   percent: number;
   tone?: ProgressTone;
   /**
+   * Overrides the tone's colour. For bars that stand for something with its own
+   * identity — a spending category — where the tone scale says nothing.
+   */
+  color?: string;
+  /**
    * Set when the bar sits on the brand-green hero card. The default green fill
    * would be invisible against it, so the palette switches to white-on-green.
    */
@@ -24,13 +29,20 @@ export interface ProgressBarProps {
   testID?: string;
 }
 
-export function ProgressBar({ percent, tone = 'safe', onPrimary = false, testID }: ProgressBarProps) {
+export function ProgressBar({
+  percent,
+  tone = 'safe',
+  color,
+  onPrimary = false,
+  testID,
+}: ProgressBarProps) {
   const theme = useTheme();
   const clamped = Math.max(0, Math.min(100, Math.round(percent)));
 
-  const fillColor = onPrimary
+  const toneColor = onPrimary
     ? { safe: '#FFFFFF', warning: '#FFD166', over: '#FF8A8A' }[tone]
     : { safe: theme.primary, warning: '#F59E0B', over: theme.expense }[tone];
+  const fillColor = color ?? toneColor;
 
   const trackColor = onPrimary ? 'rgba(255, 255, 255, 0.25)' : theme.surfaceMuted;
 

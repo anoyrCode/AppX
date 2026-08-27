@@ -144,6 +144,8 @@ export default function ReportsScreen() {
                 <>
                   <DonutChart
                     testID="reports-chart"
+                    centerLabel="Total"
+                    centerValue={formatCurrency(data.expense)}
                     data={data.categorySpending.map((entry) => {
                       const category = categoryById.get(entry.categoryId);
                       return {

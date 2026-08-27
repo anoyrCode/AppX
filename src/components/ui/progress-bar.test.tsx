@@ -24,6 +24,16 @@ describe('ProgressBar', () => {
     );
   });
 
+  it('uses an explicit colour in place of the tone when one is given', async () => {
+    const { getByTestId } = await render(
+      <ProgressBar testID="bar" percent={50} color="#F59E0B" />
+    );
+
+    expect(getByTestId('bar-fill').props.style).toEqual(
+      expect.arrayContaining([expect.objectContaining({ backgroundColor: '#F59E0B' })])
+    );
+  });
+
   it('settles on the new percentage when it changes', async () => {
     // The fill animates rather than jumping; what matters here is that it ends
     // up at the right width, since the animation itself only runs on a device.

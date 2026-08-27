@@ -93,6 +93,9 @@ module.exports = {
   // The real hook re-runs the worklet whenever a shared value changes; here it
   // simply resolves once, which is enough to produce a valid style object.
   useAnimatedStyle: (factory) => factory(),
+  // Animated SVG props (dash lengths and the like) resolve to their final
+  // values, so a chart can be asserted on for the shape it settles into.
+  useAnimatedProps: (factory) => factory(),
   useDerivedValue: (factory) => ({ value: factory() }),
   useAnimatedRef: () => ({ current: null }),
   useAnimatedReaction: () => undefined,

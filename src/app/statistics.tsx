@@ -123,6 +123,8 @@ export default function StatisticsScreen() {
               </View>
               <BarChart
                 testID="statistics-chart"
+                formatValue={formatCurrency}
+                emptyLabel="Belum ada pengeluaran pada periode ini."
                 data={(data?.buckets ?? []).map((bucket) => ({ label: bucket.label, value: bucket.expense }))}
               />
             </Card>

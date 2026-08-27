@@ -26,7 +26,9 @@ export function CategorySpendingRow({ name, color, amount, percent }: CategorySp
         </View>
         <Text style={[styles.percent, { color: theme.textSecondary }]}>{percent}%</Text>
       </View>
-      <ProgressBar percent={percent} tone="safe" />
+      {/* The bar carries the category's own colour, matching its dot — a row of
+          identically-green bars made the colour coding meaningless. */}
+      <ProgressBar percent={percent} color={color} />
       <Text style={[styles.amount, { color: theme.textSecondary }]}>{formatCurrency(amount)}</Text>
     </View>
   );
