@@ -46,6 +46,19 @@ describe('Settings screen', () => {
     mockExportDataToFile.mockResolvedValue(undefined);
   });
 
+  it('scrolls, and keeps its last row clear of the tab bar', async () => {
+    // Screen is a plain flex container, so a screen that outgrows the viewport
+    // needs its own scroll view. Settings grew past one screenful when the
+    // preferences, notifications and data sections were added above the menu,
+    // leaving the bottom rows unreachable and the last one under the tab bar.
+    const { getByTestId } = await render(<SettingsScreen />);
+
+    const scroll = getByTestId('settings-scroll');
+    expect(scroll.props.contentContainerStyle).toEqual(
+      expect.arrayContaining([expect.objectContaining({ paddingBottom: expect.any(Number) })])
+    );
+  });
+
   it('opens transaction history', async () => {
     const { getByTestId } = await render(<SettingsScreen />);
 

@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { Card } from '@/components/ui/card';
 import { IconBadge } from '@/components/ui/icon-badge';
@@ -15,6 +15,7 @@ import { buildExportSnapshot, exportDataToFile } from '@/features/settings/expor
 import { pickAndImportFile } from '@/features/settings/importData';
 import { useAppSettings } from '@/features/settings/useAppSettings';
 import type { ThemePreference } from '@/features/settings/appSettingsRepository';
+import { useTabBarHeight } from '@/hooks/use-tab-bar-height';
 import { useTheme } from '@/hooks/use-theme';
 
 const THEME_OPTIONS: { value: ThemePreference; label: string }[] = [
@@ -25,6 +26,7 @@ const THEME_OPTIONS: { value: ThemePreference; label: string }[] = [
 
 export default function SettingsScreen() {
   const theme = useTheme();
+  const tabBarHeight = useTabBarHeight();
   const db = useDb();
   const { settings, setTheme, setRemindersEnabled } = useAppSettings();
   const [exporting, setExporting] = useState(false);
@@ -70,186 +72,188 @@ export default function SettingsScreen() {
     <Screen>
       <ScreenHeader title="Settings" subtitle="Preferensi aplikasi" />
 
-      <Card style={styles.section}>
-        <Text style={[styles.sectionTitle, { color: theme.text }]}>Preferences</Text>
-        <View style={styles.infoRow}>
-          <Text style={[styles.infoLabel, { color: theme.textSecondary }]}>Currency</Text>
-          <Text style={[styles.infoValue, { color: theme.text }]}>IDR - Indonesian Rupiah</Text>
-        </View>
-        <View style={styles.infoRow}>
-          <Text style={[styles.infoLabel, { color: theme.textSecondary }]}>Language</Text>
-          <Text style={[styles.infoValue, { color: theme.text }]}>Bahasa Indonesia</Text>
-        </View>
-        <View style={styles.themeRow}>
-          <Text style={[styles.infoLabel, { color: theme.textSecondary }]}>Theme</Text>
-          <SegmentedControl
-            options={THEME_OPTIONS}
-            value={settings?.theme ?? 'system'}
-            onChange={setTheme}
-          />
-        </View>
-      </Card>
-
-      <Card style={styles.section}>
-        <Text style={[styles.sectionTitle, { color: theme.text }]}>Notifications</Text>
-        <View style={styles.infoRow}>
-          <Text style={[styles.infoLabel, { color: theme.textSecondary }]}>Reminder</Text>
-          <Switch
-            testID="settings-reminders-switch"
-            value={settings?.remindersEnabled ?? true}
-            onValueChange={setRemindersEnabled}
-            trackColor={{ true: theme.primary }}
-          />
-        </View>
-      </Card>
-
-      <Card style={styles.section}>
-        <Text style={[styles.sectionTitle, { color: theme.text }]}>Data</Text>
-        <PressableScale
-          testID="settings-export-button"
-          accessibilityRole="button"
-          onPress={handleExport}
-          disabled={exporting}>
-          <View style={styles.row}>
-            <IconBadge name="download-outline" />
-            <View style={styles.rowText}>
-              <Text style={[styles.rowTitle, { color: theme.text }]}>
-                {exporting ? 'Membuat file backup...' : 'Export Data'}
-              </Text>
-              <Text style={[styles.rowSubtitle, { color: theme.textSecondary }]}>
-                Simpan semua data kamu ke satu file lokal
-              </Text>
-            </View>
-            <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
+      <ScrollView
+        testID="settings-scroll"
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingBottom: tabBarHeight + Spacing.four },
+        ]}>
+        <Card style={styles.section}>
+          <Text style={[styles.sectionTitle, { color: theme.text }]}>Preferences</Text>
+          <View style={styles.infoRow}>
+            <Text style={[styles.infoLabel, { color: theme.textSecondary }]}>Currency</Text>
+            <Text style={[styles.infoValue, { color: theme.text }]}>IDR - Indonesian Rupiah</Text>
           </View>
-        </PressableScale>
-
-        <PressableScale
-          testID="settings-import-button"
-          accessibilityRole="button"
-          onPress={handleImport}
-          >
-          <View style={styles.row}>
-            <IconBadge name="cloud-upload-outline" />
-            <View style={styles.rowText}>
-              <Text style={[styles.rowTitle, { color: theme.text }]}>Import Data</Text>
-              <Text style={[styles.rowSubtitle, { color: theme.textSecondary }]}>
-                Pulihkan data dari file backup
-              </Text>
-            </View>
-            <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
+          <View style={styles.infoRow}>
+            <Text style={[styles.infoLabel, { color: theme.textSecondary }]}>Language</Text>
+            <Text style={[styles.infoValue, { color: theme.text }]}>Bahasa Indonesia</Text>
           </View>
-        </PressableScale>
-      </Card>
+          <View style={styles.themeRow}>
+            <Text style={[styles.infoLabel, { color: theme.textSecondary }]}>Theme</Text>
+            <SegmentedControl
+              options={THEME_OPTIONS}
+              value={settings?.theme ?? 'system'}
+              onChange={setTheme}
+            />
+          </View>
+        </Card>
 
-      <View style={styles.menu}>
-        <PressableScale
-          testID="settings-transaction-link"
-          accessibilityRole="button"
-          onPress={() => router.push('/transaction')}
-          >
-          <Card style={styles.row}>
-            <IconBadge name="receipt-outline" />
-            <View style={styles.rowText}>
-              <Text style={[styles.rowTitle, { color: theme.text }]}>Riwayat Transaksi</Text>
-              <Text style={[styles.rowSubtitle, { color: theme.textSecondary }]}>
-                Lihat, ubah, atau hapus catatan transaksi
-              </Text>
-            </View>
-            <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
-          </Card>
-        </PressableScale>
+        <Card style={styles.section}>
+          <Text style={[styles.sectionTitle, { color: theme.text }]}>Notifications</Text>
+          <View style={styles.infoRow}>
+            <Text style={[styles.infoLabel, { color: theme.textSecondary }]}>Reminder</Text>
+            <Switch
+              testID="settings-reminders-switch"
+              value={settings?.remindersEnabled ?? true}
+              onValueChange={setRemindersEnabled}
+              trackColor={{ true: theme.primary }}
+            />
+          </View>
+        </Card>
 
-        <PressableScale
-          testID="settings-category-link"
-          accessibilityRole="button"
-          onPress={() => router.push('/category')}
-          >
-          <Card style={styles.row}>
-            <IconBadge name="pricetags-outline" />
-            <View style={styles.rowText}>
-              <Text style={[styles.rowTitle, { color: theme.text }]}>Kategori</Text>
-              <Text style={[styles.rowSubtitle, { color: theme.textSecondary }]}>
-                Atur kategori pemasukan dan pengeluaran
-              </Text>
+        <Card style={styles.section}>
+          <Text style={[styles.sectionTitle, { color: theme.text }]}>Data</Text>
+          <PressableScale
+            testID="settings-export-button"
+            accessibilityRole="button"
+            onPress={handleExport}
+            disabled={exporting}>
+            <View style={styles.row}>
+              <IconBadge name="download-outline" />
+              <View style={styles.rowText}>
+                <Text style={[styles.rowTitle, { color: theme.text }]}>
+                  {exporting ? 'Membuat file backup...' : 'Export Data'}
+                </Text>
+                <Text style={[styles.rowSubtitle, { color: theme.textSecondary }]}>
+                  Simpan semua data kamu ke satu file lokal
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
             </View>
-            <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
-          </Card>
-        </PressableScale>
+          </PressableScale>
 
-        <PressableScale
-          testID="settings-goals-link"
-          accessibilityRole="button"
-          onPress={() => router.push('/goals')}
-          >
-          <Card style={styles.row}>
-            <IconBadge name="flag-outline" />
-            <View style={styles.rowText}>
-              <Text style={[styles.rowTitle, { color: theme.text }]}>Goals</Text>
-              <Text style={[styles.rowSubtitle, { color: theme.textSecondary }]}>
-                Atur target tabungan dan pantau progressnya
-              </Text>
+          <PressableScale
+            testID="settings-import-button"
+            accessibilityRole="button"
+            onPress={handleImport}>
+            <View style={styles.row}>
+              <IconBadge name="cloud-upload-outline" />
+              <View style={styles.rowText}>
+                <Text style={[styles.rowTitle, { color: theme.text }]}>Import Data</Text>
+                <Text style={[styles.rowSubtitle, { color: theme.textSecondary }]}>
+                  Pulihkan data dari file backup
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
             </View>
-            <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
-          </Card>
-        </PressableScale>
+          </PressableScale>
+        </Card>
 
-        <PressableScale
-          testID="settings-bills-link"
-          accessibilityRole="button"
-          onPress={() => router.push('/bills')}
-          >
-          <Card style={styles.row}>
-            <IconBadge name="calendar-outline" />
-            <View style={styles.rowText}>
-              <Text style={[styles.rowTitle, { color: theme.text }]}>Bills</Text>
-              <Text style={[styles.rowSubtitle, { color: theme.textSecondary }]}>
-                Kelola tagihan berulang dan pengingatnya
-              </Text>
-            </View>
-            <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
-          </Card>
-        </PressableScale>
+        <View style={styles.menu}>
+          <PressableScale
+            testID="settings-transaction-link"
+            accessibilityRole="button"
+            onPress={() => router.push('/transaction')}>
+            <Card style={styles.row}>
+              <IconBadge name="receipt-outline" />
+              <View style={styles.rowText}>
+                <Text style={[styles.rowTitle, { color: theme.text }]}>Riwayat Transaksi</Text>
+                <Text style={[styles.rowSubtitle, { color: theme.textSecondary }]}>
+                  Lihat, ubah, atau hapus catatan transaksi
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
+            </Card>
+          </PressableScale>
 
-        <PressableScale
-          testID="settings-reports-link"
-          accessibilityRole="button"
-          onPress={() => router.push('/reports')}
-          >
-          <Card style={styles.row}>
-            <IconBadge name="document-text-outline" />
-            <View style={styles.rowText}>
-              <Text style={[styles.rowTitle, { color: theme.text }]}>Reports</Text>
-              <Text style={[styles.rowSubtitle, { color: theme.textSecondary }]}>
-                Export laporan bulanan ke PDF
-              </Text>
-            </View>
-            <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
-          </Card>
-        </PressableScale>
+          <PressableScale
+            testID="settings-category-link"
+            accessibilityRole="button"
+            onPress={() => router.push('/category')}>
+            <Card style={styles.row}>
+              <IconBadge name="pricetags-outline" />
+              <View style={styles.rowText}>
+                <Text style={[styles.rowTitle, { color: theme.text }]}>Kategori</Text>
+                <Text style={[styles.rowSubtitle, { color: theme.textSecondary }]}>
+                  Atur kategori pemasukan dan pengeluaran
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
+            </Card>
+          </PressableScale>
 
-        <PressableScale
-          testID="settings-tasks-link"
-          accessibilityRole="button"
-          onPress={() => router.push('/tasks')}
-          >
-          <Card style={styles.row}>
-            <IconBadge name="checkbox-outline" />
-            <View style={styles.rowText}>
-              <Text style={[styles.rowTitle, { color: theme.text }]}>Tasks</Text>
-              <Text style={[styles.rowSubtitle, { color: theme.textSecondary }]}>
-                Kelola tugas keuangan dan deadline-nya
-              </Text>
-            </View>
-            <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
-          </Card>
-        </PressableScale>
-      </View>
+          <PressableScale
+            testID="settings-goals-link"
+            accessibilityRole="button"
+            onPress={() => router.push('/goals')}>
+            <Card style={styles.row}>
+              <IconBadge name="flag-outline" />
+              <View style={styles.rowText}>
+                <Text style={[styles.rowTitle, { color: theme.text }]}>Goals</Text>
+                <Text style={[styles.rowSubtitle, { color: theme.textSecondary }]}>
+                  Atur target tabungan dan pantau progressnya
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
+            </Card>
+          </PressableScale>
+
+          <PressableScale
+            testID="settings-bills-link"
+            accessibilityRole="button"
+            onPress={() => router.push('/bills')}>
+            <Card style={styles.row}>
+              <IconBadge name="calendar-outline" />
+              <View style={styles.rowText}>
+                <Text style={[styles.rowTitle, { color: theme.text }]}>Bills</Text>
+                <Text style={[styles.rowSubtitle, { color: theme.textSecondary }]}>
+                  Kelola tagihan berulang dan pengingatnya
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
+            </Card>
+          </PressableScale>
+
+          <PressableScale
+            testID="settings-reports-link"
+            accessibilityRole="button"
+            onPress={() => router.push('/reports')}>
+            <Card style={styles.row}>
+              <IconBadge name="document-text-outline" />
+              <View style={styles.rowText}>
+                <Text style={[styles.rowTitle, { color: theme.text }]}>Reports</Text>
+                <Text style={[styles.rowSubtitle, { color: theme.textSecondary }]}>
+                  Export laporan bulanan ke PDF
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
+            </Card>
+          </PressableScale>
+
+          <PressableScale
+            testID="settings-tasks-link"
+            accessibilityRole="button"
+            onPress={() => router.push('/tasks')}>
+            <Card style={styles.row}>
+              <IconBadge name="checkbox-outline" />
+              <View style={styles.rowText}>
+                <Text style={[styles.rowTitle, { color: theme.text }]}>Tasks</Text>
+                <Text style={[styles.rowSubtitle, { color: theme.textSecondary }]}>
+                  Kelola tugas keuangan dan deadline-nya
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
+            </Card>
+          </PressableScale>
+          </View>
+      </ScrollView>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  scrollContent: { paddingTop: Spacing.one },
   section: { gap: Spacing.three, marginBottom: Spacing.three },
   sectionTitle: { fontSize: 13, fontWeight: '700', textTransform: 'uppercase' },
   infoRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
