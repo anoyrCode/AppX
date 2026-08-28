@@ -7,6 +7,7 @@ const mockUseAppSettings = jest.fn();
 const mockExportDataToFile = jest.fn();
 const mockBuildExportSnapshot = jest.fn();
 const mockPickAndImportFile = jest.fn();
+const mockResetOnboarding = jest.fn(() => Promise.resolve());
 
 jest.mock('expo-router', () => ({
   router: { push: (...args: unknown[]) => mockPush(...args) },
@@ -36,11 +37,13 @@ describe('Settings screen', () => {
     mockExportDataToFile.mockReset();
     mockBuildExportSnapshot.mockReset();
     mockPickAndImportFile.mockReset();
+    mockResetOnboarding.mockClear();
     mockUseAppSettings.mockReturnValue({
       settings: { id: 'singleton', theme: 'system', remindersEnabled: true },
       loading: false,
       setTheme: jest.fn(),
       setRemindersEnabled: jest.fn(),
+      resetOnboarding: mockResetOnboarding,
     });
     mockBuildExportSnapshot.mockResolvedValue({ version: 1, exportedAt: '', data: {} });
     mockExportDataToFile.mockResolvedValue(undefined);
@@ -57,6 +60,14 @@ describe('Settings screen', () => {
     expect(scroll.props.contentContainerStyle).toEqual(
       expect.arrayContaining([expect.objectContaining({ paddingBottom: expect.any(Number) })])
     );
+  });
+
+  it('replays onboarding on request', async () => {
+    const { getByTestId } = await render(<SettingsScreen />);
+
+    await fireEvent.press(getByTestId('settings-replay-onboarding'));
+
+    await waitFor(() => expect(mockResetOnboarding).toHaveBeenCalledTimes(1));
   });
 
   it('opens transaction history', async () => {

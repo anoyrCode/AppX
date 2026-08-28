@@ -28,7 +28,7 @@ export default function SettingsScreen() {
   const theme = useTheme();
   const tabBarHeight = useTabBarHeight();
   const db = useDb();
-  const { settings, setTheme, setRemindersEnabled } = useAppSettings();
+  const { settings, setTheme, setRemindersEnabled, resetOnboarding } = useAppSettings();
   const [exporting, setExporting] = useState(false);
 
   const handleExport = async () => {
@@ -110,6 +110,25 @@ export default function SettingsScreen() {
               trackColor={{ true: theme.primary }}
             />
           </View>
+        </Card>
+
+        <Card style={styles.section}>
+          <Text style={[styles.sectionTitle, { color: theme.text }]}>Tentang</Text>
+          <PressableScale
+            testID="settings-replay-onboarding"
+            accessibilityRole="button"
+            onPress={resetOnboarding}>
+            <View style={styles.row}>
+              <IconBadge name="sparkles-outline" />
+              <View style={styles.rowText}>
+                <Text style={[styles.rowTitle, { color: theme.text }]}>Lihat Perkenalan Lagi</Text>
+                <Text style={[styles.rowSubtitle, { color: theme.textSecondary }]}>
+                  Putar ulang slide perkenalan yang muncul saat pertama membuka aplikasi
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
+            </View>
+          </PressableScale>
         </Card>
 
         <Card style={styles.section}>

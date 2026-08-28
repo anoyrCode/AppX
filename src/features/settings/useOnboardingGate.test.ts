@@ -36,6 +36,21 @@ describe('useOnboardingGate', () => {
     expect(result.current.completed).toBe(true);
   });
 
+  it('shows onboarding again as soon as the flag is reset elsewhere', async () => {
+    // The gate reads once at startup, so resetting the flag from Settings has
+    // to reach it the same way a theme change does — otherwise the button
+    // appears to do nothing until the app is restarted.
+    await createAppSettingsRepository(mockDb).update({ onboardingCompleted: true });
+    const { result } = await renderHook(() => useOnboardingGate());
+    await waitFor(() => expect(result.current.completed).toBe(true));
+
+    await act(async () => {
+      await createAppSettingsRepository(mockDb).update({ onboardingCompleted: false });
+    });
+
+    await waitFor(() => expect(result.current.completed).toBe(false));
+  });
+
   it('lets the app through when the stored flag cannot be read', async () => {
     // The app renders nothing while this hook is loading, so a failed read
     // must not leave it stuck there. Showing onboarding again would be a small

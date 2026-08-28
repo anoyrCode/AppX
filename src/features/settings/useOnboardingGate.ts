@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useDb } from '@/db/DbProvider';
 import { createAppSettingsRepository } from './appSettingsRepository';
+import { subscribeToAppSettings } from './appSettingsEvents';
 
 export interface OnboardingGate {
   /** True until the stored flag has been read — render nothing meanwhile. */
@@ -24,7 +25,7 @@ export function useOnboardingGate(): OnboardingGate {
   const [completed, setCompleted] = useState(false);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
+  const load = useCallback(() => {
     let active = true;
     repo
       .get()
@@ -48,6 +49,18 @@ export function useOnboardingGate(): OnboardingGate {
       active = false;
     };
   }, [repo]);
+
+  useEffect(() => {
+    const cancelLoad = load();
+    // The flag can also be reset from Settings, and this gate sits above the
+    // navigator so it cannot reload on focus. Listening for settings writes is
+    // what makes that button take effect without restarting the app.
+    const unsubscribe = subscribeToAppSettings(load);
+    return () => {
+      cancelLoad();
+      unsubscribe();
+    };
+  }, [load]);
 
   const complete = useCallback(async () => {
     await repo.update({ onboardingCompleted: true });

@@ -57,5 +57,13 @@ export function useAppSettings() {
     [repo, db, refresh]
   );
 
-  return { settings, loading, setTheme, setRemindersEnabled };
+  /**
+   * Clears the onboarding flag so the slides run again on the spot — the gate
+   * that reads it listens for settings writes, so no restart is needed.
+   */
+  const resetOnboarding = useCallback(async () => {
+    await repo.update({ onboardingCompleted: false });
+  }, [repo]);
+
+  return { settings, loading, setTheme, setRemindersEnabled, resetOnboarding };
 }
