@@ -1,4 +1,5 @@
-import { StyleSheet, Text } from 'react-native';
+import React from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { Card } from '@/components/ui/card';
 import { Spacing } from '@/constants/theme';
@@ -24,7 +25,7 @@ export function StatTile({ label, value, caption, tone = 'neutral' }: StatTilePr
   }[tone];
 
   return (
-    <Card style={styles.card}>
+    <View style={styles.tile}>
       <Text style={[styles.label, { color: theme.textSecondary }]} numberOfLines={1}>
         {label}
       </Text>
@@ -36,13 +37,37 @@ export function StatTile({ label, value, caption, tone = 'neutral' }: StatTilePr
           {caption}
         </Text>
       )}
+    </View>
+  );
+}
+
+/**
+ * Holds a row of tiles in one card, divided by hairlines.
+ *
+ * The tiles used to be separate cards, each with its own shadow and a gap
+ * between — three chunky blocks where the mockup reads as one band of figures.
+ */
+export function StatTileRow({ children }: { children: React.ReactNode }) {
+  const theme = useTheme();
+  const items = React.Children.toArray(children);
+
+  return (
+    <Card style={styles.row}>
+      {items.map((child, index) => (
+        <React.Fragment key={index}>
+          {index > 0 && <View style={[styles.divider, { backgroundColor: theme.border }]} />}
+          {child}
+        </React.Fragment>
+      ))}
     </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { flex: 1, gap: 2, paddingVertical: Spacing.three },
+  row: { flexDirection: 'row', alignItems: 'stretch', paddingVertical: Spacing.three },
+  divider: { width: StyleSheet.hairlineWidth, marginVertical: 2 },
+  tile: { flex: 1, gap: 2, paddingHorizontal: Spacing.two, justifyContent: 'center' },
   label: { fontSize: 12, fontWeight: '500' },
-  value: { fontSize: 16, fontWeight: '700' },
+  value: { fontSize: 15, fontWeight: '700' },
   caption: { fontSize: 11 },
 });

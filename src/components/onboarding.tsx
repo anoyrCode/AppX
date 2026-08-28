@@ -1,39 +1,16 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useState, type ComponentType } from 'react';
-import { Dimensions, Pressable, StyleSheet, Text, View, type ViewProps } from 'react-native';
+import { useState } from 'react';
+import { Dimensions, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/ui/button';
+import { Gradient } from '@/components/ui/gradient';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 /** The hero panel claims most of the upper screen; the rest carries the copy. */
 const HERO_HEIGHT_RATIO = 0.46;
-
-type GradientProps = ViewProps & {
-  colors: readonly string[];
-  start?: { x: number; y: number };
-  end?: { x: number; y: number };
-};
-
-/**
- * expo-linear-gradient if the build has it, a plain view if not.
- *
- * This screen is the first thing rendered on a fresh install and gates the
- * whole app behind it, so a native module missing here would mean the app
- * never opens at all. A flat panel instead of a graded one is a fair trade
- * against that.
- */
-const Gradient: ComponentType<GradientProps> = (() => {
-  try {
-    return require('expo-linear-gradient').LinearGradient as ComponentType<GradientProps>;
-  } catch {
-    return ({ colors, start, end, style, ...rest }: GradientProps) => (
-      <View style={[style, { backgroundColor: colors[0] }]} {...rest} />
-    );
-  }
-})();
 
 export interface OnboardingSlide {
   icon: keyof typeof Ionicons.glyphMap;

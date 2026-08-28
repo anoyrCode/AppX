@@ -5,11 +5,12 @@ import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 
 import { TransactionListItem } from '@/components/transaction/TransactionListItem';
 import { Card } from '@/components/ui/card';
+import { Gradient } from '@/components/ui/gradient';
 import { ListState } from '@/components/ui/list-state';
 import { PressableScale } from '@/components/ui/pressable-scale';
 import { ProgressBar } from '@/components/ui/progress-bar';
 import { Screen } from '@/components/ui/screen';
-import { StatTile } from '@/components/ui/stat-tile';
+import { StatTile, StatTileRow } from '@/components/ui/stat-tile';
 import { Spacing } from '@/constants/theme';
 import { useBudgets } from '@/features/budget/useBudgets';
 import { useCategories } from '@/features/category/useCategories';
@@ -114,7 +115,13 @@ export default function HomeScreen() {
           </PressableScale>
         </View>
 
-        <Card style={[styles.balanceCard, { backgroundColor: theme.primary }]}>
+        <Card style={styles.balanceCard} padded={false}>
+          <Gradient
+            colors={[theme.primary, theme.primaryStrong]}
+            start={{ x: 0.15, y: 0 }}
+            end={{ x: 0.95, y: 1 }}
+            style={StyleSheet.absoluteFill}
+          />
           <Text style={styles.balanceLabel}>Total Balance</Text>
           <Text style={styles.balanceAmount}>{formatCurrency(totalBalance)}</Text>
           {balanceChangePercent !== null && (
@@ -133,7 +140,7 @@ export default function HomeScreen() {
 
         {/* Three tiles in one row, matching mockup layar 7 (Income / Expense /
             Budget Left). */}
-        <View style={styles.statRow}>
+        <StatTileRow>
           <StatTile label="Pemasukan" value={formatCurrency(summary.income)} tone="income" />
           <StatTile
             label="Pengeluaran"
@@ -147,7 +154,7 @@ export default function HomeScreen() {
             tone={totalBudget === 0 ? 'neutral' : totalRemaining < 0 ? 'expense' : 'income'}
             caption={totalBudget === 0 ? 'belum diatur' : undefined}
           />
-        </View>
+        </StatTileRow>
 
         <View style={styles.quickBlock}>
           <Text style={[styles.sectionTitle, { color: theme.text }]}>Quick Actions</Text>
@@ -260,7 +267,15 @@ const styles = StyleSheet.create({
   avatar: { width: 40, height: 40, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
   bell: { width: 36, height: 36, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
   greeting: { flex: 1, fontSize: 20, fontWeight: '700', letterSpacing: -0.4 },
-  balanceCard: { gap: Spacing.one, paddingVertical: Spacing.four, alignItems: 'center' },
+  balanceCard: {
+    gap: Spacing.one,
+    paddingVertical: Spacing.four,
+    paddingHorizontal: Spacing.three,
+    alignItems: 'center',
+    // The gradient is painted by an absolutely-filled child, so the card has
+    // to clip it to its own rounded corners.
+    overflow: 'hidden',
+  },
   balanceLabel: { color: '#FFFFFFCC', fontSize: 13, fontWeight: '500' },
   balanceAmount: { color: '#FFFFFF', fontSize: 30, fontWeight: '700', letterSpacing: -0.8 },
   balanceChange: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
@@ -272,7 +287,6 @@ const styles = StyleSheet.create({
   quickLabel: { fontSize: 11, fontWeight: '600', textAlign: 'center' },
   quickBadge: { paddingHorizontal: 6, paddingVertical: 1, borderRadius: 999 },
   quickBadgeLabel: { fontSize: 9, fontWeight: '700', textTransform: 'uppercase' },
-  statRow: { flexDirection: 'row', gap: Spacing.two },
   budgetCard: { gap: Spacing.two },
   budgetHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   budgetFooter: { flexDirection: 'row', justifyContent: 'space-between' },
@@ -282,5 +296,7 @@ const styles = StyleSheet.create({
   seeAll: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   seeAllLabel: { fontSize: 13, fontWeight: '600' },
   recentList: { gap: Spacing.two },
-  emptyBody: { fontSize: 13, textAlign: 'center', lineHeight: 19, maxWidth: 260 },
+  // Left-aligned to sit under the card's own left-aligned heading; it was
+  // borrowed from a centred empty state and read as misaligned here.
+  emptyBody: { fontSize: 13, lineHeight: 19 },
 });
