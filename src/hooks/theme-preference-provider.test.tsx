@@ -46,6 +46,24 @@ describe('ThemePreferenceProvider', () => {
     capturedSetTheme = null;
   });
 
+  it('still renders the app when the stored preference cannot be read', async () => {
+    // Children only mount once a preference resolves, so a failed read would
+    // hold the entire app back over a question as minor as which theme to use.
+    mockDb = {
+      select: () => {
+        throw new Error('database unavailable');
+      },
+    } as unknown as BaseSQLiteDatabase<any, any>;
+
+    const { getByText } = await render(
+      <ThemePreferenceProvider>
+        <Text>ready</Text>
+      </ThemePreferenceProvider>
+    );
+
+    await waitFor(() => expect(getByText('ready')).toBeTruthy());
+  });
+
   it('repaints the app when the theme preference is changed from Settings', async () => {
     const { getByTestId } = await render(
       <ThemePreferenceProvider>

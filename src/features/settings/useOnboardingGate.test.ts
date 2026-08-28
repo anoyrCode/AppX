@@ -36,6 +36,23 @@ describe('useOnboardingGate', () => {
     expect(result.current.completed).toBe(true);
   });
 
+  it('lets the app through when the stored flag cannot be read', async () => {
+    // The app renders nothing while this hook is loading, so a failed read
+    // must not leave it stuck there. Showing onboarding again would be a small
+    // annoyance; never opening is not.
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    mockDb = {
+      select: () => {
+        throw new Error('database unavailable');
+      },
+    } as unknown as BaseSQLiteDatabase<any, any>;
+
+    const { result } = await renderHook(() => useOnboardingGate());
+
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.completed).toBe(true);
+  });
+
   it('persists completion so a later launch skips onboarding', async () => {
     const { result } = await renderHook(() => useOnboardingGate());
     await waitFor(() => expect(result.current.loading).toBe(false));

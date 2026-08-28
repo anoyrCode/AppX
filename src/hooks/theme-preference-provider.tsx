@@ -22,7 +22,11 @@ export function ThemePreferenceProvider({ children }: { children: ReactNode }) {
   const load = useCallback(() => {
     createAppSettingsRepository(db)
       .get()
-      .then((settings) => setPreference(settings.theme));
+      .then((settings) => setPreference(settings.theme))
+      // Nothing below this provider renders until a preference is set, so a
+      // failed read would hold the whole app back. Which theme to paint in is
+      // never worth that — fall back to following the system.
+      .catch(() => setPreference('system'));
   }, [db]);
 
   useEffect(() => {

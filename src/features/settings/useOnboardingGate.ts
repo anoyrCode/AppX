@@ -26,13 +26,24 @@ export function useOnboardingGate(): OnboardingGate {
 
   useEffect(() => {
     let active = true;
-    repo.get().then((settings) => {
-      if (!active) {
-        return;
-      }
-      setCompleted(settings.onboardingCompleted);
-      setLoading(false);
-    });
+    repo
+      .get()
+      .then((settings) => {
+        if (!active) {
+          return;
+        }
+        setCompleted(settings.onboardingCompleted);
+        setLoading(false);
+      })
+      // The app renders nothing while this is loading, so a failed read would
+      // hold it there for good. Treat it as already onboarded: showing the
+      // slides again is a small annoyance, an app that never opens is not.
+      .catch(() => {
+        if (active) {
+          setCompleted(true);
+          setLoading(false);
+        }
+      });
     return () => {
       active = false;
     };
