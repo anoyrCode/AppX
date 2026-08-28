@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import * as SplashScreen from 'expo-splash-screen';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, Keyframe } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
@@ -32,7 +32,15 @@ export function AnimatedSplashOverlay() {
     },
   });
 
-  const image = <Image style={styles.image} source={require('@/assets/images/splash-icon.png')} />;
+  // Mark, wordmark and tagline stacked as in the mockup's splash screen —
+  // the native splash can only show the image, so the lettering lives here.
+  const image = (
+    <View style={styles.brand}>
+      <Image style={styles.image} source={require('@/assets/images/splash-icon.png')} />
+      <Text style={styles.wordmark}>AppX</Text>
+      <Text style={styles.tagline}>AI Finance Assistant{'\n'}That works for you</Text>
+    </View>
+  );
 
   return animate ? (
     <Animated.View
@@ -59,15 +67,30 @@ export function AnimatedSplashOverlay() {
 }
 
 const styles = StyleSheet.create({
+  brand: { alignItems: 'center' },
   image: {
     width: 96,
     height: 96,
+  },
+  wordmark: {
+    fontSize: 34,
+    fontWeight: '700',
+    letterSpacing: -0.8,
+    color: '#0B3D2E',
+    marginTop: 12,
+  },
+  tagline: {
+    fontSize: 13,
+    lineHeight: 19,
+    textAlign: 'center',
+    color: '#6B7280',
+    marginTop: 6,
   },
   splashOverlay: {
     ...StyleSheet.absoluteFill,
     // Must match app.json's splash backgroundColor, or the overlay flashes a
     // different colour as it fades in over the native splash.
-    backgroundColor: '#1F9D55',
+    backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 1000,

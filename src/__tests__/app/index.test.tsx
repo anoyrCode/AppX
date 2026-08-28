@@ -1,4 +1,5 @@
 import { fireEvent, render } from '@testing-library/react-native';
+import { Alert } from 'react-native';
 import HomeScreen from '@/app/index';
 
 const NBSP = String.fromCharCode(160);
@@ -100,5 +101,36 @@ describe('Home dashboard', () => {
     await fireEvent.press(getByTestId('home-budget-card'));
 
     expect(mockPush).toHaveBeenCalledWith('/budget');
+  });
+
+  it('opens bills from the notification bell', async () => {
+    const { getByTestId } = await render(<HomeScreen />);
+
+    await fireEvent.press(getByTestId('home-bell'));
+
+    expect(mockPush).toHaveBeenCalledWith('/bills');
+  });
+
+  it('offers the mockup’s quick actions, every one marked as not built yet', async () => {
+    const { getByTestId, getAllByText } = await render(<HomeScreen />);
+
+    expect(getByTestId('home-quick-send')).toBeTruthy();
+    expect(getByTestId('home-quick-receive')).toBeTruthy();
+    expect(getByTestId('home-quick-scan')).toBeTruthy();
+    expect(getByTestId('home-quick-capture')).toBeTruthy();
+    // Each carries its own "soon" marker, so none of them reads as a working
+    // button that silently does nothing.
+    expect(getAllByText('Segera')).toHaveLength(4);
+  });
+
+  it('explains rather than doing nothing when a quick action is tapped', async () => {
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    const { getByTestId } = await render(<HomeScreen />);
+
+    await fireEvent.press(getByTestId('home-quick-scan'));
+
+    expect(alertSpy).toHaveBeenCalled();
+    expect(mockPush).not.toHaveBeenCalledWith('/scan');
+    alertSpy.mockRestore();
   });
 });
