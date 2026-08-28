@@ -167,4 +167,22 @@ describe('useWallets', () => {
 
     expect(result.current.wallets[0].balance).toBe(100000);
   });
+
+  it('stops loading even when the read fails, rather than spinning forever', async () => {
+    // setLoading(false) sits after the await, so a rejected read skipped it and
+    // left the screen on its spinner for good, with the error lost too. Ending
+    // in the empty state at least says something, and matches what every screen
+    // already knows how to render.
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    mockDb = {
+      select: () => {
+        throw new Error('database unavailable');
+      },
+    } as unknown as BaseSQLiteDatabase<any, any>;
+
+    const { result } = await renderHook(() => useWallets());
+
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.wallets).toEqual([]);
+  });
 });

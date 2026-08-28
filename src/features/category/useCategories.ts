@@ -20,9 +20,17 @@ export function useCategories() {
 
   const refresh = useCallback(async () => {
     setLoading(true);
-    const all = await repo.findAll();
-    setCategories(all);
-    setLoading(false);
+    try {
+      const all = await repo.findAll();
+      setCategories(all);
+    } catch (error) {
+      // Contained here so a failed read cannot escape as an unhandled
+      // rejection, and logged so it does not vanish entirely. The screen
+      // falls back to its empty state rather than spinning for good.
+      console.error('useCategories: failed to load', error);
+    } finally {
+      setLoading(false);
+    }
   }, [repo]);
 
   // Tab screens stay mounted, so reload on focus rather than only on mount —

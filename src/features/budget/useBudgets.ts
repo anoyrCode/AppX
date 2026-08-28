@@ -15,13 +15,21 @@ export function useBudgets(month: string) {
 
   const refresh = useCallback(async () => {
     setLoading(true);
-    const [monthBudgets, transactions] = await Promise.all([
-      budgetRepo.findByMonth(month),
-      transactionRepo.findAll(),
-    ]);
-    setBudgets(monthBudgets);
-    setProgress(calculateBudgetProgress(monthBudgets, transactions, month));
-    setLoading(false);
+    try {
+      const [monthBudgets, transactions] = await Promise.all([
+        budgetRepo.findByMonth(month),
+        transactionRepo.findAll(),
+      ]);
+      setBudgets(monthBudgets);
+      setProgress(calculateBudgetProgress(monthBudgets, transactions, month));
+    } catch (error) {
+      // Contained here so a failed read cannot escape as an unhandled
+      // rejection, and logged so it does not vanish entirely. The screen
+      // falls back to its empty state rather than spinning for good.
+      console.error('useBudgets: failed to load', error);
+    } finally {
+      setLoading(false);
+    }
   }, [budgetRepo, transactionRepo, month]);
 
   // Tab screens stay mounted, so reload on focus rather than only on mount —

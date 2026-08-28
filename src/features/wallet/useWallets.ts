@@ -16,11 +16,19 @@ export function useWallets() {
 
   const refresh = useCallback(async () => {
     setLoading(true);
-    const [all, net] = await Promise.all([walletRepo.findAll(), transactionRepo.netByWallet()]);
-    setWallets(
-      all.map((wallet) => ({ ...wallet, balance: wallet.initialBalance + (net[wallet.id] ?? 0) }))
-    );
-    setLoading(false);
+    try {
+      const [all, net] = await Promise.all([walletRepo.findAll(), transactionRepo.netByWallet()]);
+      setWallets(
+        all.map((wallet) => ({ ...wallet, balance: wallet.initialBalance + (net[wallet.id] ?? 0) }))
+      );
+    } catch (error) {
+      // Contained here so a failed read cannot escape as an unhandled
+      // rejection, and logged so it does not vanish entirely. The screen
+      // falls back to its empty state rather than spinning for good.
+      console.error('useWallets: failed to load', error);
+    } finally {
+      setLoading(false);
+    }
   }, [walletRepo, transactionRepo]);
 
   // Tab screens stay mounted, so reload on focus rather than only on mount —

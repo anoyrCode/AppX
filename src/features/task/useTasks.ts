@@ -16,9 +16,17 @@ export function useTasks() {
 
   const refresh = useCallback(async () => {
     setLoading(true);
-    const [taskList, completions] = await Promise.all([taskRepo.findAll(), completionRepo.findAll()]);
-    setProgress(calculateTaskStatus(taskList, completions, new Date()));
-    setLoading(false);
+    try {
+      const [taskList, completions] = await Promise.all([taskRepo.findAll(), completionRepo.findAll()]);
+      setProgress(calculateTaskStatus(taskList, completions, new Date()));
+    } catch (error) {
+      // Contained here so a failed read cannot escape as an unhandled
+      // rejection, and logged so it does not vanish entirely. The screen
+      // falls back to its empty state rather than spinning for good.
+      console.error('useTasks: failed to load', error);
+    } finally {
+      setLoading(false);
+    }
   }, [taskRepo, completionRepo]);
 
   // Tab screens stay mounted, so reload on focus rather than only on mount —

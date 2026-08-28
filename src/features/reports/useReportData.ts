@@ -17,9 +17,17 @@ export function useReportData(period: ReportPeriod, referenceDate: Date) {
 
   const refresh = useCallback(async () => {
     setLoading(true);
-    const transactions = await transactionRepo.findAll();
-    setData(calculateReportData(transactions, period, new Date(referenceTime)));
-    setLoading(false);
+    try {
+      const transactions = await transactionRepo.findAll();
+      setData(calculateReportData(transactions, period, new Date(referenceTime)));
+    } catch (error) {
+      // Contained here so a failed read cannot escape as an unhandled
+      // rejection, and logged so it does not vanish entirely. The screen
+      // falls back to its empty state rather than spinning for good.
+      console.error('useReportData: failed to load', error);
+    } finally {
+      setLoading(false);
+    }
   }, [transactionRepo, period, referenceTime]);
 
   // Tab screens stay mounted, so reload on focus rather than only on mount —

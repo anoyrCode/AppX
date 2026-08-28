@@ -15,9 +15,17 @@ export function useTransactions() {
 
   const refresh = useCallback(async () => {
     setLoading(true);
-    const all = await repo.findAll();
-    setTransactions(all);
-    setLoading(false);
+    try {
+      const all = await repo.findAll();
+      setTransactions(all);
+    } catch (error) {
+      // Contained here so a failed read cannot escape as an unhandled
+      // rejection, and logged so it does not vanish entirely. The screen
+      // falls back to its empty state rather than spinning for good.
+      console.error('useTransactions: failed to load', error);
+    } finally {
+      setLoading(false);
+    }
   }, [repo]);
 
   // Tab screens stay mounted, so a plain mount effect would leave this list

@@ -16,9 +16,17 @@ export function useBills() {
 
   const refresh = useCallback(async () => {
     setLoading(true);
-    const [billsList, payments] = await Promise.all([billRepo.findAll(), paymentRepo.findAll()]);
-    setProgress(calculateBillStatus(billsList, payments, new Date()));
-    setLoading(false);
+    try {
+      const [billsList, payments] = await Promise.all([billRepo.findAll(), paymentRepo.findAll()]);
+      setProgress(calculateBillStatus(billsList, payments, new Date()));
+    } catch (error) {
+      // Contained here so a failed read cannot escape as an unhandled
+      // rejection, and logged so it does not vanish entirely. The screen
+      // falls back to its empty state rather than spinning for good.
+      console.error('useBills: failed to load', error);
+    } finally {
+      setLoading(false);
+    }
   }, [billRepo, paymentRepo]);
 
   // Tab screens stay mounted, so reload on focus rather than only on mount —

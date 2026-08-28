@@ -14,9 +14,17 @@ export function useGoals() {
 
   const refresh = useCallback(async () => {
     setLoading(true);
-    const [goals, allocations] = await Promise.all([goalRepo.findAll(), allocationRepo.findAll()]);
-    setProgress(calculateGoalProgress(goals, allocations));
-    setLoading(false);
+    try {
+      const [goals, allocations] = await Promise.all([goalRepo.findAll(), allocationRepo.findAll()]);
+      setProgress(calculateGoalProgress(goals, allocations));
+    } catch (error) {
+      // Contained here so a failed read cannot escape as an unhandled
+      // rejection, and logged so it does not vanish entirely. The screen
+      // falls back to its empty state rather than spinning for good.
+      console.error('useGoals: failed to load', error);
+    } finally {
+      setLoading(false);
+    }
   }, [goalRepo, allocationRepo]);
 
   // Tab screens stay mounted, so reload on focus rather than only on mount —

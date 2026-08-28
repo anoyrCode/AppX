@@ -16,8 +16,16 @@ export function useAppSettings() {
 
   const refresh = useCallback(async () => {
     setLoading(true);
-    setSettings(await repo.get());
-    setLoading(false);
+    try {
+      setSettings(await repo.get());
+    } catch (error) {
+      // Contained here so a failed read cannot escape as an unhandled
+      // rejection, and logged so it does not vanish entirely. The screen
+      // falls back to its empty state rather than spinning for good.
+      console.error('useAppSettings: failed to load', error);
+    } finally {
+      setLoading(false);
+    }
   }, [repo]);
 
   // Tab screens stay mounted, so reload on focus rather than only on mount —
