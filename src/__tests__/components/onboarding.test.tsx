@@ -69,4 +69,25 @@ describe('Onboarding', () => {
 
     expect(queryByTestId('onboarding-back')).toBeNull();
   });
+
+  it('fills the top of the screen with a hero panel rather than leaving it blank', async () => {
+    // The slides carried a small icon adrift in the middle of an otherwise
+    // empty screen. The panel gives the artwork somewhere to live and the
+    // layout a top half worth looking at.
+    const { getByTestId } = await render(<Onboarding onDone={jest.fn()} />);
+
+    expect(getByTestId('onboarding-hero')).toBeTruthy();
+  });
+
+  it('keeps one dot per slide, marking the current one', async () => {
+    const { getByTestId } = await render(<Onboarding onDone={jest.fn()} />);
+
+    expect(getByTestId('onboarding-dot-0').props.accessibilityState.selected).toBe(true);
+    expect(getByTestId('onboarding-dot-1').props.accessibilityState.selected).toBe(false);
+
+    await fireEvent.press(getByTestId('onboarding-next'));
+
+    expect(getByTestId('onboarding-dot-0').props.accessibilityState.selected).toBe(false);
+    expect(getByTestId('onboarding-dot-1').props.accessibilityState.selected).toBe(true);
+  });
 });
