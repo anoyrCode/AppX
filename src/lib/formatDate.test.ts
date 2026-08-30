@@ -4,6 +4,24 @@ describe('formatDate', () => {
   it('formats a date in Indonesian short form', () => {
     expect(formatDate(new Date(2026, 7, 19))).toBe('19 Agu 2026');
   });
+
+  it('reuses one formatter instead of constructing a new one on every call', () => {
+    // Intl.DateTimeFormat's constructor resolves locale data and is measurably
+    // expensive relative to reusing an instance's .format(). This runs from
+    // every visible row of every list on screen, so rebuilding it per call is
+    // a real, provable source of jank during scrolling.
+    const constructorSpy = jest.spyOn(Intl, 'DateTimeFormat');
+
+    jest.isolateModules(() => {
+      const fresh = require('./formatDate') as typeof import('./formatDate');
+      fresh.formatDate(new Date(2026, 7, 1));
+      fresh.formatDate(new Date(2026, 7, 2));
+      fresh.formatDate(new Date(2026, 7, 3));
+    });
+
+    expect(constructorSpy).toHaveBeenCalledTimes(1);
+    constructorSpy.mockRestore();
+  });
 });
 
 describe('startOfDay', () => {

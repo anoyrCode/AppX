@@ -1,10 +1,15 @@
+// Constructed once and reused — see formatDate.test.ts for the benchmark
+// behind this. Called from every visible row of every list on screen, so a
+// fresh Intl.DateTimeFormat per call is a real source of scroll jank.
+const SHORT_DATE_FORMATTER = new Intl.DateTimeFormat('id-ID', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+});
+
 /** Short Indonesian date, e.g. "19 Agu 2026". */
 export function formatDate(date: Date): string {
-  return new Intl.DateTimeFormat('id-ID', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  }).format(date);
+  return SHORT_DATE_FORMATTER.format(date);
 }
 
 /** Same calendar day, time zeroed — transactions are day-granular in Fase 1. */

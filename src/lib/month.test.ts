@@ -14,6 +14,20 @@ describe('formatMonthKey', () => {
   it('renders a readable Indonesian month', () => {
     expect(formatMonthKey('2026-08')).toBe('Agustus 2026');
   });
+
+  it('reuses one formatter instead of constructing a new one on every call', () => {
+    const constructorSpy = jest.spyOn(Intl, 'DateTimeFormat');
+
+    jest.isolateModules(() => {
+      const fresh = require('./month') as typeof import('./month');
+      fresh.formatMonthKey('2026-06');
+      fresh.formatMonthKey('2026-07');
+      fresh.formatMonthKey('2026-08');
+    });
+
+    expect(constructorSpy).toHaveBeenCalledTimes(1);
+    constructorSpy.mockRestore();
+  });
 });
 
 describe('shiftMonthKey', () => {
