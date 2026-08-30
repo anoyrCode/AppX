@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 
 import { ListState } from '@/components/ui/list-state';
@@ -27,9 +27,9 @@ export default function TransactionHistoryScreen() {
   );
   const walletById = useMemo(() => new Map(wallets.map((wallet) => [wallet.id, wallet])), [wallets]);
 
-  const handlePress = (transaction: Transaction) => {
+  const handlePress = useCallback((transaction: Transaction) => {
     router.push({ pathname: '/transaction/[id]', params: { id: transaction.id } });
-  };
+  }, []);
 
   return (
     <Screen>

@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { memo } from 'react';
 import { StyleSheet, Text } from 'react-native';
 
 import { Card } from '@/components/ui/card';
@@ -14,7 +15,7 @@ export interface CategoryListItemProps {
   onPress?: (category: Category) => void;
 }
 
-export function CategoryListItem({ category, onPress }: CategoryListItemProps) {
+export const CategoryListItem = memo(function CategoryListItem({ category, onPress }: CategoryListItemProps) {
   const theme = useTheme();
 
   return (
@@ -35,7 +36,7 @@ export function CategoryListItem({ category, onPress }: CategoryListItemProps) {
       </Card>
     </PressableScale>
   );
-}
+});
 
 const styles = StyleSheet.create({
   card: {

@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { memo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Card } from '@/components/ui/card';
@@ -15,7 +16,7 @@ export interface GoalListItemProps {
   onPress?: (progress: GoalProgress) => void;
 }
 
-export function GoalListItem({ progress, onPress }: GoalListItemProps) {
+export const GoalListItem = memo(function GoalListItem({ progress, onPress }: GoalListItemProps) {
   const theme = useTheme();
   const achieved = progress.status === 'achieved';
 
@@ -56,7 +57,7 @@ export function GoalListItem({ progress, onPress }: GoalListItemProps) {
       </Card>
     </PressableScale>
   );
-}
+});
 
 const styles = StyleSheet.create({
   card: { gap: Spacing.two },

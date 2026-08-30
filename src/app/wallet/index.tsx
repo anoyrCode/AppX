@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { useCallback } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
@@ -19,9 +20,9 @@ export default function WalletScreen() {
   const tabBarHeight = useTabBarHeight();
   const { wallets, loading, totalBalance } = useWallets();
 
-  const handlePressWallet = (wallet: Wallet) => {
+  const handlePressWallet = useCallback((wallet: Wallet) => {
     router.push({ pathname: '/wallet/[id]', params: { id: wallet.id } });
-  };
+  }, []);
 
   return (
     <Screen>

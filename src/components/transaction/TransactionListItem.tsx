@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { memo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Card } from '@/components/ui/card';
@@ -20,7 +21,14 @@ export interface TransactionListItemProps {
   onPress?: (transaction: Transaction) => void;
 }
 
-export function TransactionListItem({
+/**
+ * Memoized so a screen re-render for reasons unrelated to this row — a filter
+ * tap, a focus refresh — doesn't reformat this row's currency and date from
+ * scratch. Every list screen defines renderItem inline, which produces a
+ * fresh element each time regardless; memo is what lets React bail out when
+ * the props it actually receives are unchanged.
+ */
+export const TransactionListItem = memo(function TransactionListItem({
   transaction,
   categoryName,
   categoryColor,
@@ -61,7 +69,7 @@ export function TransactionListItem({
       </Card>
     </PressableScale>
   );
-}
+});
 
 const styles = StyleSheet.create({
   card: {

@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { SectionList, StyleSheet, Text } from 'react-native';
 
 import { TaskListItem } from '@/components/task/TaskListItem';
@@ -40,9 +40,9 @@ export default function TasksScreen() {
   }, [progress, tab]);
   const sections = useMemo(() => groupTasksByProximity(filtered, new Date()), [filtered]);
 
-  const handlePress = (item: TaskProgress) => {
+  const handlePress = useCallback((item: TaskProgress) => {
     router.push({ pathname: '/tasks/[id]', params: { id: item.task.id } });
-  };
+  }, []);
 
   return (
     <Screen>

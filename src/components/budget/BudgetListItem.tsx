@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { memo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Card } from '@/components/ui/card';
@@ -19,7 +20,7 @@ export interface BudgetListItemProps {
   onPress?: (progress: BudgetProgress) => void;
 }
 
-export function BudgetListItem({
+export const BudgetListItem = memo(function BudgetListItem({
   progress,
   categoryName,
   categoryColor,
@@ -74,7 +75,7 @@ export function BudgetListItem({
       </Card>
     </PressableScale>
   );
-}
+});
 
 const styles = StyleSheet.create({
   card: { gap: Spacing.two },

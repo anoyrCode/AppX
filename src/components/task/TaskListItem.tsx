@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { memo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Card } from '@/components/ui/card';
@@ -14,7 +15,7 @@ export interface TaskListItemProps {
   onPress?: (progress: TaskProgress) => void;
 }
 
-export function TaskListItem({ progress, onPress }: TaskListItemProps) {
+export const TaskListItem = memo(function TaskListItem({ progress, onPress }: TaskListItemProps) {
   const theme = useTheme();
   const isOverdue = progress.status === 'overdue';
   const isCompleted = progress.status === 'completed';
@@ -47,7 +48,7 @@ export function TaskListItem({ progress, onPress }: TaskListItemProps) {
       </Card>
     </PressableScale>
   );
-}
+});
 
 const styles = StyleSheet.create({
   card: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },

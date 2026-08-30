@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { memo } from 'react';
 import { StyleSheet, Text } from 'react-native';
 
 import { Card } from '@/components/ui/card';
@@ -30,7 +31,7 @@ export interface WalletListItemProps {
   onPress?: (wallet: WalletWithBalance) => void;
 }
 
-export function WalletListItem({ wallet, onPress }: WalletListItemProps) {
+export const WalletListItem = memo(function WalletListItem({ wallet, onPress }: WalletListItemProps) {
   const theme = useTheme();
   const tint = WALLET_TINTS[wallet.type];
   const isNegative = wallet.balance < 0;
@@ -51,7 +52,7 @@ export function WalletListItem({ wallet, onPress }: WalletListItemProps) {
       </Card>
     </PressableScale>
   );
-}
+});
 
 const styles = StyleSheet.create({
   card: {

@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ListState } from '@/components/ui/list-state';
@@ -34,9 +34,12 @@ export default function BudgetScreen() {
   const overallPercent = totalBudget === 0 ? 0 : Math.round((totalSpent / totalBudget) * 100);
   const overallTone = overallPercent > 100 ? 'over' : overallPercent >= 80 ? 'warning' : 'safe';
 
-  const handlePress = (item: BudgetProgress) => {
-    router.push({ pathname: '/budget/[id]', params: { id: item.budget.id, month } });
-  };
+  const handlePress = useCallback(
+    (item: BudgetProgress) => {
+      router.push({ pathname: '/budget/[id]', params: { id: item.budget.id, month } });
+    },
+    [month]
+  );
 
   return (
     <Screen>

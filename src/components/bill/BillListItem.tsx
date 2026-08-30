@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Card } from '@/components/ui/card';
@@ -15,7 +16,7 @@ export interface BillListItemProps {
   onPress?: (progress: BillProgress) => void;
 }
 
-export function BillListItem({ progress, onPress }: BillListItemProps) {
+export const BillListItem = memo(function BillListItem({ progress, onPress }: BillListItemProps) {
   const theme = useTheme();
   const isOverdue = progress.status === 'overdue';
   const isPaid = progress.status === 'paid';
@@ -44,7 +45,7 @@ export function BillListItem({ progress, onPress }: BillListItemProps) {
       </Card>
     </PressableScale>
   );
-}
+});
 
 const styles = StyleSheet.create({
   card: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },

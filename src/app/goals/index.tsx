@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { useCallback } from 'react';
 import { FlatList, StyleSheet } from 'react-native';
 
 import { GoalListItem } from '@/components/goal/GoalListItem';
@@ -15,9 +16,9 @@ export default function GoalsScreen() {
   const tabBarHeight = useTabBarHeight();
   const { progress, loading } = useGoals();
 
-  const handlePress = (item: GoalProgress) => {
+  const handlePress = useCallback((item: GoalProgress) => {
     router.push({ pathname: '/goals/[id]', params: { id: item.goal.id } });
-  };
+  }, []);
 
   return (
     <Screen>

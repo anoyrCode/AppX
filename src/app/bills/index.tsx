@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { SectionList, StyleSheet, Text } from 'react-native';
 
 import { BillListItem } from '@/components/bill/BillListItem';
@@ -39,9 +39,9 @@ export default function BillsScreen() {
   );
   const sections = useMemo(() => groupBillsByMonth(filtered), [filtered]);
 
-  const handlePress = (item: BillProgress) => {
+  const handlePress = useCallback((item: BillProgress) => {
     router.push({ pathname: '/bills/[id]', params: { id: item.bill.id } });
-  };
+  }, []);
 
   return (
     <Screen>

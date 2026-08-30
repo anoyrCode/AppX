@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 
 import { ListState } from '@/components/ui/list-state';
@@ -27,9 +27,9 @@ export default function CategoryScreen() {
 
   const visible = byType(type);
 
-  const handlePressCategory = (category: Category) => {
+  const handlePressCategory = useCallback((category: Category) => {
     router.push({ pathname: '/category/[id]', params: { id: category.id } });
-  };
+  }, []);
 
   return (
     <Screen>
