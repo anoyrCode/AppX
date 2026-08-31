@@ -22,6 +22,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { formatCurrency } from '@/lib/formatCurrency';
 import { greetingForHour } from '@/lib/greeting';
 import { monthKey } from '@/lib/month';
+import { calculatePercentChange } from '@/lib/percentChange';
 import type { Transaction } from '@/features/transaction/transactionRepository';
 
 /** How many transactions the dashboard previews before linking to full history. */
@@ -57,13 +58,9 @@ export default function HomeScreen() {
 
   // How much this month's activity moved the balance. Measured against where
   // the balance stood before it, which is today's total minus this month's
-  // net — null when there was nothing to grow from, since a percentage
-  // against zero says nothing.
+  // net.
   const balanceBeforeThisMonth = totalBalance - summary.net;
-  const balanceChangePercent =
-    balanceBeforeThisMonth === 0
-      ? null
-      : Math.round((summary.net / Math.abs(balanceBeforeThisMonth)) * 100);
+  const balanceChangePercent = calculatePercentChange(balanceBeforeThisMonth, totalBalance);
 
   const budgetPercent = totalBudget === 0 ? 0 : Math.round((totalSpent / totalBudget) * 100);
   const budgetTone = budgetPercent > 100 ? 'over' : budgetPercent >= 80 ? 'warning' : 'safe';

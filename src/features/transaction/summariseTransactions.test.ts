@@ -80,6 +80,21 @@ describe('summariseTransactions', () => {
     expect(summary.expenseChangePercent).toBeNull();
   });
 
+  it('caps an absurd percentage against a tiny last-month baseline', () => {
+    // A 5rb expense last month followed by a real 3jt one this month
+    // computes to a literal 59900% — technically correct, unreadable, and
+    // long enough to break the stat tile it renders into.
+    const summary = summariseTransactions(
+      [
+        transaction({ type: 'expense', amount: 3000000, occurredAt: new Date(2026, 7, 15) }),
+        transaction({ type: 'expense', amount: 5000, occurredAt: new Date(2026, 6, 15) }),
+      ],
+      reference
+    );
+
+    expect(summary.expenseChangePercent).toBe(999);
+  });
+
   it('treats December as the previous month of January', () => {
     const summary = summariseTransactions(
       [transaction({ type: 'expense', amount: 80000, occurredAt: new Date(2025, 11, 20) })],

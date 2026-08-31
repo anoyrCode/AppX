@@ -1,3 +1,4 @@
+import { calculatePercentChange } from '@/lib/percentChange';
 import type { Transaction } from './transactionRepository';
 
 export interface TransactionSummary {
@@ -52,9 +53,6 @@ export function summariseTransactions(
     expense,
     net: income - expense,
     previousExpense,
-    expenseChangePercent:
-      previousExpense === 0
-        ? null
-        : Math.round(((expense - previousExpense) / previousExpense) * 100),
+    expenseChangePercent: calculatePercentChange(previousExpense, expense),
   };
 }
