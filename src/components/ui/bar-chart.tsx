@@ -82,6 +82,13 @@ export function BarChart({
 }: BarChartProps) {
   const theme = useTheme();
   const [selected, setSelected] = useState<number | null>(null);
+  // Statistics reuses one BarChart across period tabs (Week/Month/Year), each
+  // with a different bar count — Week always has 7, most months have 4-5. A
+  // selection from a longer data set would otherwise point past the end of a
+  // shorter one. Deriving the safe value on every render (rather than an
+  // effect reacting to a data change) means there is no render in between
+  // where a stale index could be read.
+  const effectiveSelected = selected !== null && selected < data.length ? selected : null;
 
   const maxValue = Math.max(...data.map((item) => item.value), 0);
 
@@ -96,9 +103,9 @@ export function BarChart({
   return (
     <View testID={testID}>
       <View style={styles.readout}>
-        {selected !== null && formatValue && (
+        {effectiveSelected !== null && formatValue && (
           <Text style={[styles.readoutValue, { color: theme.text }]}>
-            {formatValue(data[selected].value)}
+            {formatValue(data[effectiveSelected].value)}
           </Text>
         )}
       </View>
@@ -107,7 +114,7 @@ export function BarChart({
         {data.map((item, index) => {
           const percent = maxValue === 0 ? 0 : Math.round((item.value / maxValue) * 100);
           const isPeak = item.value === maxValue && maxValue > 0;
-          const isSelected = selected === index;
+          const isSelected = effectiveSelected === index;
           // Everything but the peak sits back a little, so the tallest column
           // is the one the eye lands on first.
           const color = isPeak || isSelected ? theme.primary : withAlpha(theme.primary, 0.35);
