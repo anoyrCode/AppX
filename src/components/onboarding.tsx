@@ -1,19 +1,17 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { Dimensions, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/ui/button';
-import { Gradient } from '@/components/ui/gradient';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
-/** The hero panel claims most of the upper screen; the rest carries the copy. */
-const HERO_HEIGHT_RATIO = 0.46;
-
 export interface OnboardingSlide {
   icon: keyof typeof Ionicons.glyphMap;
+  /** Small accent glyph on the floating badge beside the phone silhouette. */
+  badgeIcon: keyof typeof Ionicons.glyphMap;
   title: string;
   body: string;
   /**
@@ -27,21 +25,25 @@ export interface OnboardingSlide {
 export const ONBOARDING_SLIDES: OnboardingSlide[] = [
   {
     icon: 'wallet-outline',
+    badgeIcon: 'card-outline',
     title: 'Semua dompetmu, satu tempat',
     body: 'Cash, bank, e-wallet, dan kartu kredit dalam satu aplikasi. Saldo tiap dompet dihitung otomatis dari setiap transaksi yang kamu catat.',
   },
   {
     icon: 'flag-outline',
+    badgeIcon: 'trending-up-outline',
     title: 'Budget & target yang terpantau',
     body: 'Pasang batas belanja per kategori, kejar target tabungan, dan catat tagihan berulang — lengkap dengan pengingat sebelum jatuh tempo.',
   },
   {
     icon: 'lock-closed-outline',
+    badgeIcon: 'shield-checkmark-outline',
     title: 'Datamu tidak ke mana-mana',
     body: 'Semua tersimpan terenkripsi di HP-mu sendiri. Tanpa akun, tanpa server, dan tetap jalan penuh walau sedang tidak ada internet.',
   },
   {
     icon: 'sparkles-outline',
+    badgeIcon: 'notifications-outline',
     title: 'AI Auto-Capture',
     body: 'Nanti AppX bisa membaca notifikasi bank dan e-wallet lalu mencatat transaksimu sendiri. Untuk sekarang, pencatatan masih manual dulu.',
     comingSoon: true,
@@ -60,7 +62,6 @@ export function Onboarding({ onDone }: OnboardingProps) {
 
   const slide = ONBOARDING_SLIDES[index];
   const isLast = index === ONBOARDING_SLIDES.length - 1;
-  const heroHeight = Dimensions.get('window').height * HERO_HEIGHT_RATIO;
 
   const handleNext = () => {
     if (isLast) {
@@ -72,54 +73,46 @@ export function Onboarding({ onDone }: OnboardingProps) {
 
   return (
     <View testID="onboarding" style={[styles.container, { backgroundColor: theme.background }]}>
-      <View testID="onboarding-hero" style={[styles.hero, { height: heroHeight }]}>
-        <Gradient
-          colors={[theme.primary, theme.primaryStrong]}
-          start={{ x: 0.1, y: 0 }}
-          end={{ x: 0.9, y: 1 }}
-          style={StyleSheet.absoluteFill}
-        />
+      {/* Back chevron + page dots sit directly on the plain background, as in
+          the mockup — there is no coloured hero panel to anchor them to. */}
+      <View
+        testID="onboarding-top-bar"
+        style={[styles.topBar, { paddingTop: insets.top + Spacing.two }]}>
+        {index > 0 ? (
+          <Pressable
+            testID="onboarding-back"
+            accessibilityRole="button"
+            accessibilityLabel="Kembali"
+            hitSlop={12}
+            onPress={() => setIndex((current) => current - 1)}>
+            <Ionicons name="chevron-back" size={22} color={theme.textSecondary} />
+          </Pressable>
+        ) : (
+          <View style={styles.topBarSpacer} />
+        )}
 
-        {/* Concentric rings behind the glyph: enough depth that the panel reads
-            as artwork rather than a block of flat colour. */}
-        <View style={[styles.ring, styles.ringOuter]} />
-        <View style={[styles.ring, styles.ringInner]} />
-
-        <Animated.View
-          key={`icon-${index}`}
-          entering={FadeIn.duration(320)}
-          exiting={FadeOut.duration(160)}
-          style={styles.heroIcon}>
-          <Ionicons name={slide.icon} size={96} color="#FFFFFF" />
-        </Animated.View>
-
-        <View style={[styles.topBar, { paddingTop: insets.top + Spacing.two }]}>
-          {index > 0 ? (
-            <Pressable
-              testID="onboarding-back"
-              accessibilityRole="button"
-              accessibilityLabel="Kembali"
-              hitSlop={12}
-              onPress={() => setIndex((current) => current - 1)}>
-              <Ionicons name="chevron-back" size={24} color="#FFFFFFDD" />
-            </Pressable>
-          ) : (
-            <View style={styles.topBarSpacer} />
-          )}
-
-          {!isLast && (
-            <Pressable
-              testID="onboarding-skip"
-              accessibilityRole="button"
-              hitSlop={12}
-              onPress={onDone}>
-              <Text style={styles.skip}>Lewati</Text>
-            </Pressable>
-          )}
+        <View style={styles.dots}>
+          {ONBOARDING_SLIDES.map((item, dotIndex) => {
+            const active = dotIndex === index;
+            return (
+              <View
+                key={item.title}
+                testID={`onboarding-dot-${dotIndex}`}
+                accessibilityRole="image"
+                accessibilityState={{ selected: active }}
+                style={[
+                  styles.dot,
+                  active ? { backgroundColor: theme.primary, width: 18 } : { backgroundColor: theme.border },
+                ]}
+              />
+            );
+          })}
         </View>
+
+        <View style={styles.topBarSpacer} />
       </View>
 
-      <View style={[styles.body, { paddingBottom: insets.bottom + Spacing.four }]}>
+      <View style={styles.content}>
         <Animated.View
           key={`copy-${index}`}
           entering={FadeIn.duration(320)}
@@ -134,31 +127,40 @@ export function Onboarding({ onDone }: OnboardingProps) {
           <Text style={[styles.description, { color: theme.textSecondary }]}>{slide.body}</Text>
         </Animated.View>
 
-        <View style={styles.footer}>
-          <View style={styles.dots}>
-            {ONBOARDING_SLIDES.map((item, dotIndex) => {
-              const active = dotIndex === index;
-              return (
-                <View
-                  key={item.title}
-                  testID={`onboarding-dot-${dotIndex}`}
-                  accessibilityRole="image"
-                  accessibilityState={{ selected: active }}
-                  style={[
-                    styles.dot,
-                    active ? { backgroundColor: theme.primary, width: 22 } : { backgroundColor: theme.border },
-                  ]}
-                />
-              );
-            })}
+        {/* A phone silhouette with the feature glyph on its screen, plus a
+            floating accent badge — the closest a handful of primitives can
+            get to the mockup's custom illustration, without image assets. */}
+        <Animated.View
+          key={`art-${index}`}
+          entering={FadeIn.duration(360)}
+          exiting={FadeOut.duration(160)}
+          testID="onboarding-illustration"
+          style={styles.illustration}>
+          <View style={[styles.glow, { backgroundColor: theme.primarySoft }]} />
+          <View style={[styles.phone, { borderColor: theme.border, backgroundColor: theme.surface }]}>
+            <View style={[styles.notch, { backgroundColor: theme.border }]} />
+            <Ionicons name={slide.icon} size={56} color={theme.primary} />
           </View>
+          <View style={[styles.floatingBadge, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+            <Ionicons name={slide.badgeIcon} size={20} color={theme.primary} />
+          </View>
+        </Animated.View>
+      </View>
 
-          <Button
-            testID="onboarding-next"
-            label={isLast ? 'Mulai Sekarang' : 'Berikutnya'}
-            onPress={handleNext}
-          />
-        </View>
+      <View style={[styles.footer, { paddingBottom: insets.bottom + Spacing.four }]}>
+        <Button
+          testID="onboarding-skip"
+          label="Lewati"
+          variant="ghost"
+          onPress={onDone}
+          style={styles.skipButton}
+        />
+        <Button
+          testID="onboarding-next"
+          label={isLast ? 'Mulai Sekarang' : 'Berikutnya'}
+          onPress={handleNext}
+          style={styles.nextButton}
+        />
       </View>
     </View>
   );
@@ -166,41 +168,78 @@ export function Onboarding({ onDone }: OnboardingProps) {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  hero: {
-    borderBottomLeftRadius: Radius.xl * 1.6,
-    borderBottomRightRadius: Radius.xl * 1.6,
-    overflow: 'hidden',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  ring: { position: 'absolute', borderRadius: Radius.pill, borderColor: '#FFFFFF', borderWidth: 1 },
-  ringOuter: { width: 300, height: 300, opacity: 0.12 },
-  ringInner: { width: 205, height: 205, opacity: 0.18 },
-  heroIcon: { alignItems: 'center', justifyContent: 'center' },
   topBar: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: Spacing.four,
   },
-  topBarSpacer: { width: 24 },
-  skip: { fontSize: 15, fontWeight: '700', color: '#FFFFFF' },
-  body: {
+  topBarSpacer: { width: 22 },
+  dots: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  dot: { width: 6, height: 6, borderRadius: Radius.pill },
+  content: {
     flex: 1,
     paddingHorizontal: Spacing.four,
     paddingTop: Spacing.five,
-    justifyContent: 'space-between',
+    alignItems: 'center',
   },
-  copy: { alignItems: 'center', gap: Spacing.three },
+  copy: { alignItems: 'center', gap: Spacing.two },
   badge: { paddingVertical: 5, paddingHorizontal: Spacing.three, borderRadius: Radius.pill },
   badgeLabel: { fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.4 },
-  title: { fontSize: 26, fontWeight: '700', textAlign: 'center', letterSpacing: -0.5 },
-  description: { fontSize: 15, lineHeight: 23, textAlign: 'center' },
-  footer: { gap: Spacing.four },
-  dots: { flexDirection: 'row', justifyContent: 'center', gap: Spacing.two },
-  dot: { width: 8, height: 8, borderRadius: Radius.pill },
+  title: { fontSize: 24, fontWeight: '700', textAlign: 'center', letterSpacing: -0.4 },
+  description: { fontSize: 14, lineHeight: 21, textAlign: 'center', paddingHorizontal: Spacing.two },
+  illustration: {
+    flex: 1,
+    width: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  glow: {
+    position: 'absolute',
+    width: 230,
+    height: 230,
+    borderRadius: Radius.pill,
+    opacity: 0.6,
+  },
+  phone: {
+    width: 148,
+    height: 260,
+    borderRadius: Radius.xl,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.three,
+  },
+  notch: {
+    position: 'absolute',
+    top: Spacing.three,
+    width: 40,
+    height: 5,
+    borderRadius: Radius.pill,
+  },
+  floatingBadge: {
+    position: 'absolute',
+    top: '18%',
+    right: '14%',
+    width: 44,
+    height: 44,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+    elevation: 3,
+  },
+  footer: {
+    flexDirection: 'row',
+    gap: Spacing.two,
+    paddingHorizontal: Spacing.four,
+  },
+  // Pill-shaped, matching the mockup's fully rounded Lewati/Next buttons —
+  // Button's default corner radius is a plain rounded rect.
+  skipButton: { flexShrink: 0, paddingHorizontal: Spacing.four, borderRadius: Radius.pill },
+  nextButton: { flex: 1, borderRadius: Radius.pill },
 });

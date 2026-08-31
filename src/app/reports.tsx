@@ -206,3 +206,4 @@ const styles = StyleSheet.create({
   chartRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
   categoryEmpty: { fontSize: 13 },
 });
+

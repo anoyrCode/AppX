@@ -45,14 +45,16 @@ describe('Onboarding', () => {
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 
-  it('hides the skip action on the last slide, where the primary action already finishes', async () => {
-    const { getByTestId, queryByTestId } = await render(<Onboarding onDone={jest.fn()} />);
+  it('keeps the skip action visible through the last slide, matching the mockup', async () => {
+    // Every one of the mockup's slides pairs "Lewati" with the primary
+    // button, including the final one — pressing either just finishes.
+    const { getByTestId } = await render(<Onboarding onDone={jest.fn()} />);
 
     for (let index = 0; index < ONBOARDING_SLIDES.length - 1; index++) {
       await fireEvent.press(getByTestId('onboarding-next'));
     }
 
-    expect(queryByTestId('onboarding-skip')).toBeNull();
+    expect(getByTestId('onboarding-skip')).toBeTruthy();
   });
 
   it('can step back to the previous slide', async () => {
@@ -70,13 +72,17 @@ describe('Onboarding', () => {
     expect(queryByTestId('onboarding-back')).toBeNull();
   });
 
-  it('fills the top of the screen with a hero panel rather than leaving it blank', async () => {
-    // The slides carried a small icon adrift in the middle of an otherwise
-    // empty screen. The panel gives the artwork somewhere to live and the
-    // layout a top half worth looking at.
+  it('gives each slide an illustration composition rather than a bare icon', async () => {
     const { getByTestId } = await render(<Onboarding onDone={jest.fn()} />);
 
-    expect(getByTestId('onboarding-hero')).toBeTruthy();
+    expect(getByTestId('onboarding-illustration')).toBeTruthy();
+  });
+
+  it('puts the dot indicator at the top, matching the mockup, not inside a hero panel', async () => {
+    const { getByTestId } = await render(<Onboarding onDone={jest.fn()} />);
+
+    expect(getByTestId('onboarding-top-bar')).toBeTruthy();
+    expect(getByTestId('onboarding-dot-0')).toBeTruthy();
   });
 
   it('keeps one dot per slide, marking the current one', async () => {
