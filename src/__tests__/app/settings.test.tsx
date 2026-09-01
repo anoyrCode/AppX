@@ -188,3 +188,83 @@ describe('Settings screen', () => {
     alertSpy.mockRestore();
   });
 });
+
+describe('Settings screen automatic backup row', () => {
+  const mockSetAutoBackupEnabled = jest.fn(() => Promise.resolve());
+
+  function renderWith(overrides: Record<string, unknown>) {
+    mockUseAppSettings.mockReturnValue({
+      settings: {
+        id: 'singleton',
+        theme: 'system',
+        remindersEnabled: true,
+        onboardingCompleted: true,
+        autoBackupUri: null,
+        lastBackupAt: null,
+        ...overrides,
+      },
+      loading: false,
+      setTheme: jest.fn(),
+      setRemindersEnabled: jest.fn(),
+      setAutoBackupEnabled: mockSetAutoBackupEnabled,
+      resetOnboarding: mockResetOnboarding,
+    });
+    return render(<SettingsScreen />);
+  }
+
+  beforeEach(() => {
+    mockSetAutoBackupEnabled.mockClear();
+    mockUseAppSettings.mockReset();
+  });
+
+  it('shows automatic backup as off until a folder is granted', async () => {
+    const { getByTestId } = await renderWith({ autoBackupUri: null });
+
+    expect(getByTestId('settings-auto-backup-switch').props.value).toBe(false);
+  });
+
+  it('asks for a folder when the switch is turned on', async () => {
+    const { getByTestId } = await renderWith({ autoBackupUri: null });
+
+    fireEvent(getByTestId('settings-auto-backup-switch'), 'valueChange', true);
+
+    await waitFor(() => expect(mockSetAutoBackupEnabled).toHaveBeenCalledWith(true));
+  });
+
+  it('turns the feature off again from the same switch', async () => {
+    const { getByTestId } = await renderWith({ autoBackupUri: 'content://example/tree/x' });
+
+    expect(getByTestId('settings-auto-backup-switch').props.value).toBe(true);
+    fireEvent(getByTestId('settings-auto-backup-switch'), 'valueChange', false);
+
+    await waitFor(() => expect(mockSetAutoBackupEnabled).toHaveBeenCalledWith(false));
+  });
+
+  it('reports when the last backup actually ran', async () => {
+    const { getByText } = await renderWith({
+      autoBackupUri: 'content://example/tree/x',
+      lastBackupAt: new Date(2026, 8, 1, 8, 30),
+    });
+
+    expect(getByText(/1 Sep 2026/)).toBeTruthy();
+  });
+
+  it('says so when a folder is set but no backup has run yet', async () => {
+    // "Aktif" on its own would imply a backup exists. Until one lands the user
+    // is not covered, and the row must not suggest otherwise.
+    const { getByText } = await renderWith({
+      autoBackupUri: 'content://example/tree/x',
+      lastBackupAt: null,
+    });
+
+    expect(getByText(/Belum ada backup/i)).toBeTruthy();
+  });
+
+  it('warns that the backup file is not encrypted', async () => {
+    // The database is under SQLCipher; this file is not. The user is choosing
+    // where it lands, so they need to know what they are placing there.
+    const { getByText } = await renderWith({ autoBackupUri: 'content://example/tree/x' });
+
+    expect(getByText(/tidak dienkripsi/i)).toBeTruthy();
+  });
+});

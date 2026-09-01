@@ -67,4 +67,32 @@ describe('database schema', () => {
     expect(rows[0].theme).toBe('dark');
     expect(rows[0].onboarding_completed).toBe(0);
   });
+
+  it('adds the auto-backup columns to an app_settings table created before they existed', () => {
+    const sqlite = new Database(':memory:');
+    const db = drizzle(sqlite);
+    db.run(
+      sql.raw(
+        `CREATE TABLE app_settings (
+          id TEXT PRIMARY KEY,
+          theme TEXT NOT NULL,
+          reminders_enabled INTEGER NOT NULL,
+          onboarding_completed INTEGER NOT NULL DEFAULT 0
+        )`
+      )
+    );
+    db.run(sql.raw(`INSERT INTO app_settings VALUES ('singleton', 'dark', 1, 1)`));
+
+    runMigrations(db);
+
+    const columns = columnNames(db, 'app_settings');
+    expect(columns).toContain('auto_backup_uri');
+    expect(columns).toContain('last_backup_at');
+    // Both are nullable rather than defaulted: an existing install has not
+    // chosen a folder, and "no folder yet" is exactly what NULL means here.
+    const rows = db.all(sql.raw(`SELECT * FROM app_settings`)) as Record<string, unknown>[];
+    expect(rows[0].auto_backup_uri).toBeNull();
+    expect(rows[0].last_backup_at).toBeNull();
+    expect(rows[0].onboarding_completed).toBe(1);
+  });
 });

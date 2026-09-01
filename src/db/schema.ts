@@ -120,4 +120,11 @@ export const appSettings = sqliteTable('app_settings', {
   onboardingCompleted: integer('onboarding_completed', { mode: 'boolean' })
     .notNull()
     .default(false),
+  /**
+   * SAF directory the user granted for automatic backups, or NULL while the
+   * feature is off. Device-local — a URI from another phone means nothing here,
+   * which is why importing a backup deliberately leaves this alone.
+   */
+  autoBackupUri: text('auto_backup_uri'),
+  lastBackupAt: integer('last_backup_at', { mode: 'timestamp' }),
 });

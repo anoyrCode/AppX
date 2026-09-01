@@ -76,4 +76,42 @@ describe('appSettingsRepository', () => {
     expect(settings.theme).toBe('dark');
     expect(settings.remindersEnabled).toBe(false);
   });
+
+  it('starts with no backup folder chosen and no backup ever taken', async () => {
+    const repo = setup();
+
+    const settings = await repo.get();
+
+    expect(settings.autoBackupUri).toBeNull();
+    expect(settings.lastBackupAt).toBeNull();
+  });
+
+  it('remembers the granted backup folder', async () => {
+    const repo = setup();
+    const uri = 'content://com.android.externalstorage.documents/tree/primary%3ADownload';
+
+    await repo.update({ autoBackupUri: uri });
+
+    expect((await repo.get()).autoBackupUri).toBe(uri);
+  });
+
+  it('records when the last backup ran', async () => {
+    const repo = setup();
+    const ranAt = new Date('2026-09-01T08:30:00.000Z');
+
+    await repo.update({ lastBackupAt: ranAt });
+
+    expect((await repo.get()).lastBackupAt).toEqual(ranAt);
+  });
+
+  it('forgets the folder when auto-backup is switched off', async () => {
+    const repo = setup();
+    await repo.update({ autoBackupUri: 'content://example/tree/x', lastBackupAt: new Date() });
+
+    await repo.update({ autoBackupUri: null, lastBackupAt: null });
+
+    const settings = await repo.get();
+    expect(settings.autoBackupUri).toBeNull();
+    expect(settings.lastBackupAt).toBeNull();
+  });
 });

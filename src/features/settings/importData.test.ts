@@ -281,3 +281,50 @@ describe('pickAndImportFile', () => {
     expect(db.select().from(wallets).all()).toHaveLength(1);
   });
 });
+
+describe('replaceAllData and the backup settings of this device', () => {
+  function setup() {
+    const sqlite = new Database(':memory:');
+    const db = drizzle(sqlite);
+    runMigrations(db);
+    return db;
+  }
+
+  it('keeps the folder this device already granted', async () => {
+    // Restoring a backup is not a reason to silently switch auto-backup off:
+    // the grant belongs to this install, not to the file being imported.
+    const db = setup();
+    const repo = createAppSettingsRepository(db);
+    const folder = 'content://com.android.externalstorage.documents/tree/primary%3ADownload';
+    await repo.update({ autoBackupUri: folder, lastBackupAt: new Date(2026, 8, 1, 8, 30) });
+
+    await replaceAllData(db, baseSnapshot());
+
+    const settings = await repo.get();
+    expect(settings.autoBackupUri).toBe(folder);
+    expect(settings.lastBackupAt).toEqual(new Date(2026, 8, 1, 8, 30));
+  });
+
+  it('still applies the imported settings that are not device-local', async () => {
+    const db = setup();
+    const repo = createAppSettingsRepository(db);
+    await repo.update({ autoBackupUri: 'content://example/tree/x' });
+
+    await replaceAllData(db, baseSnapshot({
+      appSettings: { id: 'singleton', theme: 'dark', remindersEnabled: false, onboardingCompleted: true },
+    }));
+
+    const settings = await repo.get();
+    expect(settings.theme).toBe('dark');
+    expect(settings.remindersEnabled).toBe(false);
+    expect(settings.autoBackupUri).toBe('content://example/tree/x');
+  });
+
+  it('leaves auto-backup off when this device never chose a folder', async () => {
+    const db = setup();
+
+    await replaceAllData(db, baseSnapshot());
+
+    expect((await createAppSettingsRepository(db).get()).autoBackupUri).toBeNull();
+  });
+});

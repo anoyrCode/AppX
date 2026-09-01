@@ -6,6 +6,7 @@ import {
   type AppSettingsRow,
   type ThemePreference,
 } from './appSettingsRepository';
+import { disableAutoBackup, enableAutoBackup } from './autoBackup';
 import { cancelAllReminders, rescheduleAllReminders } from './reminderSync';
 
 export function useAppSettings() {
@@ -58,6 +59,26 @@ export function useAppSettings() {
   );
 
   /**
+   * Turns automatic backups on or off.
+   *
+   * Switching on opens Android's folder picker, so it can end with nothing
+   * changed — the user is free to back out of it. The refresh afterwards is
+   * what makes the switch settle on what actually happened rather than on
+   * what was asked for.
+   */
+  const setAutoBackupEnabled = useCallback(
+    async (enabled: boolean) => {
+      if (enabled) {
+        await enableAutoBackup(db);
+      } else {
+        await disableAutoBackup(db);
+      }
+      await refresh();
+    },
+    [db, refresh]
+  );
+
+  /**
    * Clears the onboarding flag so the slides run again on the spot — the gate
    * that reads it listens for settings writes, so no restart is needed.
    */
@@ -65,5 +86,12 @@ export function useAppSettings() {
     await repo.update({ onboardingCompleted: false });
   }, [repo]);
 
-  return { settings, loading, setTheme, setRemindersEnabled, resetOnboarding };
+  return {
+    settings,
+    loading,
+    setTheme,
+    setRemindersEnabled,
+    setAutoBackupEnabled,
+    resetOnboarding,
+  };
 }

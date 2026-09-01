@@ -12,6 +12,17 @@ jest.mock('expo-crypto', () => ({
   randomUUID: jest.fn(() => `uuid-${++mockUuidCounter}`),
 }));
 
+const mockSaf = {
+  requestDirectoryPermissionsAsync: jest.fn((..._args: unknown[]) =>
+    Promise.resolve({ granted: false, directoryUri: '' }),
+  ),
+  readDirectoryAsync: jest.fn((..._args: unknown[]) => Promise.resolve([] as string[])),
+  createFileAsync: jest.fn((..._args: unknown[]) => Promise.resolve('content://written/file.json')),
+  writeAsStringAsync: jest.fn((..._args: unknown[]) => Promise.resolve()),
+  deleteAsync: jest.fn((..._args: unknown[]) => Promise.resolve()),
+};
+jest.mock('expo-file-system/legacy', () => ({ StorageAccessFramework: mockSaf }));
+
 let mockNotificationCounter = 0;
 const mockScheduleNotificationAsync = jest.fn((..._args: unknown[]) =>
   Promise.resolve(`notif-${++mockNotificationCounter}`)
@@ -113,5 +124,59 @@ describe('useAppSettings', () => {
     });
 
     expect(mockScheduleNotificationAsync).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('useAppSettings and automatic backups', () => {
+  const FOLDER = 'content://com.android.externalstorage.documents/tree/primary%3ADownload';
+
+  beforeEach(() => {
+    // Its own database per test: leaning on the one the block above happened
+    // to leave behind would make these pass or fail on run order.
+    const sqlite = new Database(':memory:');
+    mockDb = drizzle(sqlite);
+    runMigrations(mockDb);
+    jest.clearAllMocks();
+  });
+
+  it('shows the folder straight away once the user grants one', async () => {
+    // The row has to redraw on the spot: a switch that flips back because the
+    // screen still holds the old value reads as the grant having failed.
+    mockSaf.requestDirectoryPermissionsAsync.mockResolvedValue({ granted: true, directoryUri: FOLDER });
+    const { result } = await renderHook(() => useAppSettings());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await act(async () => {
+      await result.current.setAutoBackupEnabled(true);
+    });
+
+    expect(result.current.settings?.autoBackupUri).toBe(FOLDER);
+  });
+
+  it('leaves the switch off when the user backs out of the folder picker', async () => {
+    mockSaf.requestDirectoryPermissionsAsync.mockResolvedValue({ granted: false, directoryUri: '' });
+    const { result } = await renderHook(() => useAppSettings());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await act(async () => {
+      await result.current.setAutoBackupEnabled(true);
+    });
+
+    expect(result.current.settings?.autoBackupUri).toBeNull();
+  });
+
+  it('clears the folder when switched off', async () => {
+    mockSaf.requestDirectoryPermissionsAsync.mockResolvedValue({ granted: true, directoryUri: FOLDER });
+    const { result } = await renderHook(() => useAppSettings());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    await act(async () => {
+      await result.current.setAutoBackupEnabled(true);
+    });
+
+    await act(async () => {
+      await result.current.setAutoBackupEnabled(false);
+    });
+
+    expect(result.current.settings?.autoBackupUri).toBeNull();
   });
 });

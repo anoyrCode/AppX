@@ -14,6 +14,7 @@ import {
   wallets,
 } from '@/db/schema';
 import { notifyAppSettingsChanged } from '@/features/settings/appSettingsEvents';
+import { createAppSettingsRepository } from '@/features/settings/appSettingsRepository';
 import { rescheduleAllReminders } from '@/features/settings/reminderSync';
 import type { ExportSnapshot } from './exportData';
 
@@ -104,6 +105,12 @@ export async function replaceAllData(
 ): Promise<void> {
   const { data } = snapshot;
 
+  // Read before the delete below wipes the row: the auto-backup grant belongs
+  // to this install, not to the file being restored, so importing a backup
+  // must not quietly switch auto-backup off. On a device that never chose a
+  // folder these are already null, which is the right answer there too.
+  const { autoBackupUri, lastBackupAt } = await createAppSettingsRepository(db).get();
+
   db.transaction((tx) => {
     tx.delete(taskCompletions).run();
     tx.delete(tasks).run();
@@ -127,7 +134,7 @@ export async function replaceAllData(
     if (data.billPayments.length > 0) tx.insert(billPayments).values(data.billPayments).run();
     if (data.tasks.length > 0) tx.insert(tasks).values(data.tasks).run();
     if (data.taskCompletions.length > 0) tx.insert(taskCompletions).values(data.taskCompletions).run();
-    tx.insert(appSettings).values(data.appSettings).run();
+    tx.insert(appSettings).values({ ...data.appSettings, autoBackupUri, lastBackupAt }).run();
   });
 
   // The settings row was written directly above rather than through the

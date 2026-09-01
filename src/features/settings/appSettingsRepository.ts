@@ -10,6 +10,9 @@ export interface AppSettingsRow {
   theme: ThemePreference;
   remindersEnabled: boolean;
   onboardingCompleted: boolean;
+  /** Granted SAF backup folder, or null while auto-backup is off. */
+  autoBackupUri: string | null;
+  lastBackupAt: Date | null;
 }
 
 const SINGLETON_ID = 'singleton';
@@ -18,12 +21,16 @@ const DEFAULTS: AppSettingsRow = {
   theme: 'system',
   remindersEnabled: true,
   onboardingCompleted: false,
+  autoBackupUri: null,
+  lastBackupAt: null,
 };
 
 export interface UpdateAppSettingsInput {
   theme?: ThemePreference;
   remindersEnabled?: boolean;
   onboardingCompleted?: boolean;
+  autoBackupUri?: string | null;
+  lastBackupAt?: Date | null;
 }
 
 export function createAppSettingsRepository(db: BaseSQLiteDatabase<any, any>) {

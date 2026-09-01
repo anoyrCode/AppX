@@ -8,6 +8,11 @@ jest.mock('@/features/settings/useOnboardingGate', () => ({
   useOnboardingGate: () => mockUseOnboardingGate(),
 }));
 
+const mockUseAutoBackup = jest.fn((..._args: unknown[]) => undefined);
+jest.mock('@/features/settings/useAutoBackup', () => ({
+  useAutoBackup: (...args: unknown[]) => mockUseAutoBackup(...args),
+}));
+
 jest.mock('@/components/app-tabs', () => {
   const { Text: RNText } = require('react-native');
   return { __esModule: true, default: () => <RNText>TABS</RNText> };
@@ -31,6 +36,7 @@ describe('AppShell', () => {
     mockUseOnboardingGate.mockReset();
     mockComplete.mockClear();
     mockOnDoneCapture.current = null;
+    mockUseAutoBackup.mockClear();
   });
 
   it('renders nothing while the onboarding flag is still loading', async () => {
@@ -68,5 +74,36 @@ describe('AppShell', () => {
     mockOnDoneCapture.current?.();
 
     await waitFor(() => expect(mockComplete).toHaveBeenCalledTimes(1));
+  });
+});
+
+describe('AppShell and automatic backups', () => {
+  beforeEach(() => {
+    mockUseOnboardingGate.mockReset();
+    mockUseAutoBackup.mockClear();
+  });
+
+  it('holds off while the onboarding flag is still loading', async () => {
+    mockUseOnboardingGate.mockReturnValue({ loading: true, completed: false, complete: mockComplete });
+
+    await render(<AppShell />);
+
+    expect(mockUseAutoBackup).toHaveBeenCalledWith(false);
+  });
+
+  it('holds off during onboarding, when there is nothing worth backing up yet', async () => {
+    mockUseOnboardingGate.mockReturnValue({ loading: false, completed: false, complete: mockComplete });
+
+    await render(<AppShell />);
+
+    expect(mockUseAutoBackup).toHaveBeenCalledWith(false);
+  });
+
+  it('runs once the user is actually in the app', async () => {
+    mockUseOnboardingGate.mockReturnValue({ loading: false, completed: true, complete: mockComplete });
+
+    await render(<AppShell />);
+
+    expect(mockUseAutoBackup).toHaveBeenCalledWith(true);
   });
 });

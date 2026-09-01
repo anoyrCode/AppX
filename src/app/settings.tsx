@@ -14,6 +14,7 @@ import { useDb } from '@/db/DbProvider';
 import { buildExportSnapshot, exportDataToFile } from '@/features/settings/exportData';
 import { pickAndImportFile } from '@/features/settings/importData';
 import { useAppSettings } from '@/features/settings/useAppSettings';
+import { formatDate } from '@/lib/formatDate';
 import type { ThemePreference } from '@/features/settings/appSettingsRepository';
 import { useTabBarHeight } from '@/hooks/use-tab-bar-height';
 import { useTheme } from '@/hooks/use-theme';
@@ -28,8 +29,18 @@ export default function SettingsScreen() {
   const theme = useTheme();
   const tabBarHeight = useTabBarHeight();
   const db = useDb();
-  const { settings, setTheme, setRemindersEnabled, resetOnboarding } = useAppSettings();
+  const { settings, setTheme, setRemindersEnabled, setAutoBackupEnabled, resetOnboarding } =
+    useAppSettings();
   const [exporting, setExporting] = useState(false);
+
+  const autoBackupOn = settings?.autoBackupUri != null;
+  // "Aktif" alone would imply a backup exists; until one lands the user is not
+  // actually covered yet, and the row must not suggest otherwise.
+  const autoBackupStatus = !autoBackupOn
+    ? 'Simpan salinan harian ke folder pilihanmu, supaya data tetap ada meski aplikasi dihapus'
+    : settings?.lastBackupAt
+      ? `Aktif — terakhir ${formatDate(settings.lastBackupAt)}`
+      : 'Aktif — Belum ada backup yang tersimpan';
 
   const handleExport = async () => {
     setExporting(true);
@@ -133,6 +144,28 @@ export default function SettingsScreen() {
 
         <Card style={styles.section}>
           <Text style={[styles.sectionTitle, { color: theme.text }]}>Data</Text>
+          <View style={styles.row}>
+            <IconBadge name="shield-checkmark-outline" />
+            <View style={styles.rowText}>
+              <Text style={[styles.rowTitle, { color: theme.text }]}>Backup Otomatis</Text>
+              <Text style={[styles.rowSubtitle, { color: theme.textSecondary }]}>
+                {autoBackupStatus}
+              </Text>
+              {/* Stated up front, not once it is already on: the database is
+                  under SQLCipher but this file is not, and the user is about
+                  to choose where it lands. */}
+              <Text style={[styles.rowSubtitle, { color: theme.textSecondary }]}>
+                File backup tidak dienkripsi — pilih folder yang hanya kamu akses.
+              </Text>
+            </View>
+            <Switch
+              testID="settings-auto-backup-switch"
+              value={autoBackupOn}
+              onValueChange={setAutoBackupEnabled}
+              trackColor={{ true: theme.primary }}
+            />
+          </View>
+
           <PressableScale
             testID="settings-export-button"
             accessibilityRole="button"

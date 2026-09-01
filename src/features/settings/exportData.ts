@@ -23,6 +23,16 @@ import type { Transaction } from '@/features/transaction/transactionRepository';
 import type { Wallet } from '@/features/wallet/walletRepository';
 import type { AppSettingsRow } from '@/features/settings/appSettingsRepository';
 
+/**
+ * The settings worth carrying between devices.
+ *
+ * The auto-backup folder and the time it last ran are deliberately absent:
+ * a SAF grant belongs to one install on one device, so it would be useless
+ * anywhere else — and it names where the user keeps their finances, which has
+ * no business travelling inside a file they hand around.
+ */
+export type ExportedAppSettings = Omit<AppSettingsRow, 'autoBackupUri' | 'lastBackupAt'>;
+
 export interface ExportSnapshot {
   version: 1;
   exportedAt: string;
@@ -37,7 +47,7 @@ export interface ExportSnapshot {
     billPayments: BillPayment[];
     tasks: Task[];
     taskCompletions: TaskCompletion[];
-    appSettings: AppSettingsRow;
+    appSettings: ExportedAppSettings;
   };
 }
 
@@ -68,6 +78,12 @@ export async function buildExportSnapshot(db: BaseSQLiteDatabase<any, any>): Pro
     createAppSettingsRepository(db).get(),
   ]);
 
+  const {
+    autoBackupUri: _autoBackupUri,
+    lastBackupAt: _lastBackupAt,
+    ...exportableSettings
+  } = appSettingsRow;
+
   return {
     version: 1,
     exportedAt: new Date().toISOString(),
@@ -82,7 +98,7 @@ export async function buildExportSnapshot(db: BaseSQLiteDatabase<any, any>): Pro
       billPayments,
       tasks,
       taskCompletions,
-      appSettings: appSettingsRow,
+      appSettings: exportableSettings,
     },
   };
 }

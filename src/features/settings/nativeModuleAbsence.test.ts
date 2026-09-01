@@ -10,6 +10,9 @@ jest.mock('expo-document-picker', () => {
 jest.mock('expo-file-system', () => {
   throw new Error("Cannot find native module 'ExpoFileSystem'");
 });
+jest.mock('expo-file-system/legacy', () => {
+  throw new Error("Cannot find native module 'ExpoFileSystem'");
+});
 jest.mock('expo-sharing', () => {
   throw new Error("Cannot find native module 'ExpoSharing'");
 });
@@ -31,7 +34,9 @@ import { runMigrations } from '../../db/migrations';
 import { wallets } from '../../db/schema';
 import { generateReportPdf } from '../reports/generateReportPdf';
 import { cancelBillReminder, scheduleBillReminder } from '../bill/billNotifications';
+import { runAutoBackupIfDue } from './autoBackup';
 import { buildExportSnapshot } from './exportData';
+import { createAppSettingsRepository } from './appSettingsRepository';
 import { parseImportSnapshot, replaceAllData } from './importData';
 import { cancelAllReminders, rescheduleAllReminders, remindersAreEnabled } from './reminderSync';
 
@@ -79,6 +84,7 @@ describe('screens whose native modules are absent', () => {
     expect(typeof cancelAllReminders).toBe('function');
     expect(typeof scheduleBillReminder).toBe('function');
     expect(typeof cancelBillReminder).toBe('function');
+    expect(typeof runAutoBackupIfDue).toBe('function');
   });
 
   it('loads the report generator the Reports screen pulls in', () => {
@@ -106,5 +112,21 @@ describe('screens whose native modules are absent', () => {
 
   it('still reads the reminder preference, which is only a database lookup', async () => {
     expect(await remindersAreEnabled(setup())).toBe(true);
+  });
+});
+
+describe('auto-backup on a build without Storage Access Framework', () => {
+  it('reports the failure and carries on rather than taking the launch down', async () => {
+    // runAutoBackupIfDue is called as a fire-and-forget effect at app launch:
+    // an unhandled rejection there would surface as a crash on a device whose
+    // build simply predates the module.
+    const db = setup();
+    await createAppSettingsRepository(db).update({ autoBackupUri: 'content://example/tree/x' });
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+
+    await expect(runAutoBackupIfDue(db, new Date(2026, 8, 1, 8, 30))).resolves.toBe(false);
+    expect(consoleError).toHaveBeenCalled();
+
+    consoleError.mockRestore();
   });
 });

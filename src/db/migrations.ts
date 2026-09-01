@@ -87,7 +87,9 @@ export const MIGRATIONS: string[] = [
     id TEXT PRIMARY KEY,
     theme TEXT NOT NULL,
     reminders_enabled INTEGER NOT NULL,
-    onboarding_completed INTEGER NOT NULL DEFAULT 0
+    onboarding_completed INTEGER NOT NULL DEFAULT 0,
+    auto_backup_uri TEXT,
+    last_backup_at INTEGER
   )`,
 ];
 
@@ -104,6 +106,11 @@ export const MIGRATIONS: string[] = [
  */
 const COLUMN_ADDITIONS = [
   { table: 'app_settings', column: 'onboarding_completed', definition: 'INTEGER NOT NULL DEFAULT 0' },
+  // Nullable rather than defaulted: NULL is the meaningful value here — no
+  // folder granted, so auto-backup is off, which is right for an install that
+  // predates the feature.
+  { table: 'app_settings', column: 'auto_backup_uri', definition: 'TEXT' },
+  { table: 'app_settings', column: 'last_backup_at', definition: 'INTEGER' },
 ];
 
 export function runMigrations(db: BaseSQLiteDatabase<any, any>) {

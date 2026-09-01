@@ -29,6 +29,7 @@ import { drizzle } from 'drizzle-orm/better-sqlite3';
 import { runMigrations } from '../../db/migrations';
 import { createWalletRepository } from '../wallet/walletRepository';
 import { createCategoryRepository } from '../category/categoryRepository';
+import { createAppSettingsRepository } from './appSettingsRepository';
 import { buildExportSnapshot, exportDataToFile } from './exportData';
 
 describe('buildExportSnapshot', () => {
@@ -114,5 +115,31 @@ describe('exportDataToFile', () => {
     expect(mockFileWrite).toHaveBeenCalledTimes(1);
     expect(JSON.parse(mockFileWrite.mock.calls[0][0]).version).toBe(1);
     expect(mockShareAsync).toHaveBeenCalledWith('file:///mock/appx-backup.json');
+  });
+});
+
+describe('buildExportSnapshot and the device-local backup settings', () => {
+  function setup() {
+    const sqlite = new Database(':memory:');
+    const db = drizzle(sqlite);
+    runMigrations(db);
+    return db;
+  }
+
+  it('leaves the granted backup folder out of the snapshot', async () => {
+    // The SAF grant belongs to one install on one device. Carrying it into a
+    // file the user hands around would export a path that means nothing
+    // anywhere else and says where they keep their finances.
+    const db = setup();
+    await createAppSettingsRepository(db).update({
+      autoBackupUri: 'content://com.android.externalstorage.documents/tree/primary%3ADownload',
+      lastBackupAt: new Date(2026, 8, 1, 8, 30),
+    });
+
+    const snapshot = await buildExportSnapshot(db);
+
+    expect(snapshot.data.appSettings).not.toHaveProperty('autoBackupUri');
+    expect(snapshot.data.appSettings).not.toHaveProperty('lastBackupAt');
+    expect(snapshot.data.appSettings.theme).toBe('system');
   });
 });

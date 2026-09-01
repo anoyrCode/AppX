@@ -1,5 +1,6 @@
 import AppTabs from '@/components/app-tabs';
 import { Onboarding } from '@/components/onboarding';
+import { useAutoBackup } from '@/features/settings/useAutoBackup';
 import { useOnboardingGate } from '@/features/settings/useOnboardingGate';
 
 /**
@@ -14,6 +15,10 @@ import { useOnboardingGate } from '@/features/settings/useOnboardingGate';
  */
 export function AppShell() {
   const { loading, completed, complete } = useOnboardingGate();
+  // Gated on completion rather than mounted alongside the slides: a fresh
+  // install has nothing worth backing up, and this sits above the navigator so
+  // it is the one place that both knows and outlives every screen.
+  useAutoBackup(completed);
 
   if (loading) {
     // The native splash is still up at this point; rendering anything here
