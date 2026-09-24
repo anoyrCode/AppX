@@ -11,6 +11,7 @@ import { ScreenHeader } from '@/components/ui/screen-header';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Spacing } from '@/constants/theme';
 import { useDb } from '@/db/DbProvider';
+import { deviceHasScreenLock } from '@/features/security/deviceAuth';
 import { buildExportSnapshot, exportDataToFile } from '@/features/settings/exportData';
 import { pickAndImportFile } from '@/features/settings/importData';
 import { useAppSettings } from '@/features/settings/useAppSettings';
@@ -25,12 +26,25 @@ const THEME_OPTIONS: { value: ThemePreference; label: string }[] = [
   { value: 'system', label: 'System' },
 ];
 
+const LOCK_TIMEOUT_OPTIONS = [
+  { value: '0', label: 'Segera' },
+  { value: '60', label: '1 menit' },
+  { value: '300', label: '5 menit' },
+];
+
 export default function SettingsScreen() {
   const theme = useTheme();
   const tabBarHeight = useTabBarHeight();
   const db = useDb();
-  const { settings, setTheme, setRemindersEnabled, setAutoBackupEnabled, resetOnboarding } =
-    useAppSettings();
+  const {
+    settings,
+    setTheme,
+    setRemindersEnabled,
+    setAutoBackupEnabled,
+    resetOnboarding,
+    setAppLockTimeout,
+    setScreenPrivacyEnabled,
+  } = useAppSettings();
   const [exporting, setExporting] = useState(false);
 
   const autoBackupOn = settings?.autoBackupUri != null;
@@ -41,6 +55,35 @@ export default function SettingsScreen() {
     : settings?.lastBackupAt
       ? `Aktif — terakhir ${formatDate(settings.lastBackupAt)}`
       : 'Aktif — Belum ada backup yang tersimpan';
+
+  const appLockOn = settings?.appLockEnabled ?? false;
+
+  const handleLockToggle = async (next: boolean) => {
+    if (!next) {
+      router.push({ pathname: '/security/pin', params: { mode: 'disable' } });
+      return;
+    }
+    // Forgetting the AppX PIN is recovered through the phone's own lock, so the
+    // lock is only offered where there is one to fall back on.
+    if (!(await deviceHasScreenLock())) {
+      Alert.alert(
+        'Kunci layar HP diperlukan',
+        'AppX memakai kunci layar HP untuk memulihkan PIN yang lupa. Atur dulu kunci layar (PIN, pola, atau kata sandi) di pengaturan HP, lalu coba lagi.'
+      );
+      return;
+    }
+    Alert.alert(
+      'Sebelum mengaktifkan',
+      'Jika kamu nanti menghapus kunci layar HP lalu lupa PIN AppX, PIN tidak bisa dipulihkan dan satu-satunya jalan adalah memasang ulang aplikasi (data hilang kecuali kamu punya backup).',
+      [
+        { text: 'Batal', style: 'cancel' },
+        {
+          text: 'Lanjut',
+          onPress: () => router.push({ pathname: '/security/pin', params: { mode: 'create' } }),
+        },
+      ]
+    );
+  };
 
   const handleExport = async () => {
     setExporting(true);
@@ -118,6 +161,79 @@ export default function SettingsScreen() {
               testID="settings-reminders-switch"
               value={settings?.remindersEnabled ?? true}
               onValueChange={setRemindersEnabled}
+              trackColor={{ true: theme.primary }}
+            />
+          </View>
+        </Card>
+
+        <Card style={styles.section}>
+          <Text style={[styles.sectionTitle, { color: theme.text }]}>Keamanan</Text>
+
+          <View style={styles.row}>
+            <IconBadge name="lock-closed-outline" />
+            <View style={styles.rowText}>
+              <Text style={[styles.rowTitle, { color: theme.text }]}>Kunci Aplikasi</Text>
+              <Text style={[styles.rowSubtitle, { color: theme.textSecondary }]}>
+                Minta PIN 6 angka setiap membuka AppX
+              </Text>
+            </View>
+            <Switch
+              testID="settings-app-lock-switch"
+              value={appLockOn}
+              onValueChange={handleLockToggle}
+              trackColor={{ true: theme.primary }}
+            />
+          </View>
+
+          {appLockOn && (
+            <>
+              <View style={styles.themeRow}>
+                <Text style={[styles.infoLabel, { color: theme.textSecondary }]}>Kunci otomatis</Text>
+                <View testID="settings-app-lock-timeout">
+                  <SegmentedControl
+                    options={LOCK_TIMEOUT_OPTIONS}
+                    value={String(settings?.appLockTimeoutSeconds ?? 60)}
+                    onChange={(value) => setAppLockTimeout(Number(value))}
+                  />
+                </View>
+              </View>
+
+              <PressableScale
+                testID="settings-change-pin"
+                accessibilityRole="button"
+                onPress={() =>
+                  router.push({ pathname: '/security/pin', params: { mode: 'change' } })
+                }>
+                <View style={styles.row}>
+                  <IconBadge name="key-outline" />
+                  <View style={styles.rowText}>
+                    <Text style={[styles.rowTitle, { color: theme.text }]}>Ubah PIN</Text>
+                    <Text style={[styles.rowSubtitle, { color: theme.textSecondary }]}>
+                      Konfirmasi PIN lama, lalu buat yang baru
+                    </Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={18} color={theme.textSecondary} />
+                </View>
+              </PressableScale>
+            </>
+          )}
+
+          <View style={styles.row}>
+            <IconBadge name="eye-off-outline" />
+            <View style={styles.rowText}>
+              <Text style={[styles.rowTitle, { color: theme.text }]}>
+                Sembunyikan isi & blokir tangkapan layar
+              </Text>
+              <Text style={[styles.rowSubtitle, { color: theme.textSecondary }]}>
+                Thumbnail di daftar aplikasi terbaru jadi kosong, dan screenshot serta rekaman
+                layar diblokir. PIN saja tidak menyembunyikan thumbnail; saklar ini yang
+                melakukannya.
+              </Text>
+            </View>
+            <Switch
+              testID="settings-screen-privacy-switch"
+              value={settings?.screenPrivacyEnabled ?? false}
+              onValueChange={setScreenPrivacyEnabled}
               trackColor={{ true: theme.primary }}
             />
           </View>

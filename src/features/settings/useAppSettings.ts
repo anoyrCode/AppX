@@ -86,6 +86,26 @@ export function useAppSettings() {
     await repo.update({ onboardingCompleted: false });
   }, [repo]);
 
+  /** Only the timeouts the lock offers are accepted; anything else is ignored. */
+  const setAppLockTimeout = useCallback(
+    async (seconds: number) => {
+      if (seconds !== 0 && seconds !== 60 && seconds !== 300) {
+        return;
+      }
+      await repo.update({ appLockTimeoutSeconds: seconds });
+      await refresh();
+    },
+    [repo, refresh]
+  );
+
+  const setScreenPrivacyEnabled = useCallback(
+    async (enabled: boolean) => {
+      await repo.update({ screenPrivacyEnabled: enabled });
+      await refresh();
+    },
+    [repo, refresh]
+  );
+
   return {
     settings,
     loading,
@@ -93,5 +113,7 @@ export function useAppSettings() {
     setRemindersEnabled,
     setAutoBackupEnabled,
     resetOnboarding,
+    setAppLockTimeout,
+    setScreenPrivacyEnabled,
   };
 }

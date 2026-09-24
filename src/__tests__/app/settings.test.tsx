@@ -30,6 +30,11 @@ jest.mock('@/features/settings/importData', () => ({
   pickAndImportFile: (...args: unknown[]) => mockPickAndImportFile(...args),
 }));
 
+const mockDeviceHasScreenLock = jest.fn((..._args: unknown[]) => Promise.resolve(true));
+jest.mock('@/features/security/deviceAuth', () => ({
+  deviceHasScreenLock: (...args: unknown[]) => mockDeviceHasScreenLock(...args),
+}));
+
 describe('Settings screen', () => {
   beforeEach(() => {
     mockPush.mockReset();
@@ -266,5 +271,137 @@ describe('Settings screen automatic backup row', () => {
     const { getByText } = await renderWith({ autoBackupUri: 'content://example/tree/x' });
 
     expect(getByText(/tidak dienkripsi/i)).toBeTruthy();
+  });
+});
+
+describe('Settings screen — Keamanan', () => {
+  const setAppLockTimeout = jest.fn();
+  const setScreenPrivacyEnabled = jest.fn();
+
+  function useSettings(overrides: Record<string, unknown> = {}) {
+    mockUseAppSettings.mockReturnValue({
+      settings: {
+        id: 'singleton',
+        theme: 'system',
+        remindersEnabled: true,
+        appLockEnabled: false,
+        appLockTimeoutSeconds: 60,
+        screenPrivacyEnabled: false,
+        ...overrides,
+      },
+      loading: false,
+      setTheme: jest.fn(),
+      setRemindersEnabled: jest.fn(),
+      resetOnboarding: mockResetOnboarding,
+      setAppLockTimeout,
+      setScreenPrivacyEnabled,
+    });
+  }
+
+  beforeEach(() => {
+    mockPush.mockReset();
+    setAppLockTimeout.mockReset();
+    setScreenPrivacyEnabled.mockReset();
+    mockDeviceHasScreenLock.mockReset();
+    mockDeviceHasScreenLock.mockResolvedValue(true);
+    useSettings();
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('shows the lock switch off by default, without the options that only matter once it is on', async () => {
+    const { getByTestId, queryByTestId } = await render(<SettingsScreen />);
+
+    expect(getByTestId('settings-app-lock-switch').props.value).toBe(false);
+    expect(queryByTestId('settings-app-lock-timeout')).toBeNull();
+    expect(queryByTestId('settings-change-pin')).toBeNull();
+  });
+
+  it('refuses to turn the lock on when the phone has no screen lock, and says why', async () => {
+    mockDeviceHasScreenLock.mockResolvedValue(false);
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    const { getByTestId } = await render(<SettingsScreen />);
+
+    await fireEvent(getByTestId('settings-app-lock-switch'), 'valueChange', true);
+
+    await waitFor(() => expect(alertSpy).toHaveBeenCalledTimes(1));
+    expect(alertSpy.mock.calls[0][0]).toBe('Kunci layar HP diperlukan');
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it('warns about the one way this can go wrong before going ahead', async () => {
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    const { getByTestId } = await render(<SettingsScreen />);
+
+    await fireEvent(getByTestId('settings-app-lock-switch'), 'valueChange', true);
+
+    await waitFor(() => expect(alertSpy).toHaveBeenCalledTimes(1));
+    expect(alertSpy.mock.calls[0][0]).toBe('Sebelum mengaktifkan');
+    expect(String(alertSpy.mock.calls[0][1])).toMatch(/menghapus kunci layar/);
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it('opens the create-PIN screen once the warning is accepted', async () => {
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    const { getByTestId } = await render(<SettingsScreen />);
+    await fireEvent(getByTestId('settings-app-lock-switch'), 'valueChange', true);
+    await waitFor(() => expect(alertSpy).toHaveBeenCalled());
+
+    const buttons = alertSpy.mock.calls[0][2] as { text: string; onPress?: () => void }[];
+    buttons.find((button) => button.text === 'Lanjut')?.onPress?.();
+
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/security/pin', params: { mode: 'create' } });
+  });
+
+  it('opens the disable screen, which asks for the PIN, when switched off', async () => {
+    useSettings({ appLockEnabled: true });
+    const { getByTestId } = await render(<SettingsScreen />);
+
+    await fireEvent(getByTestId('settings-app-lock-switch'), 'valueChange', false);
+
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/security/pin', params: { mode: 'disable' } });
+  });
+
+  it('offers the timeout and change-PIN rows once the lock is on', async () => {
+    useSettings({ appLockEnabled: true });
+
+    const { getByTestId } = await render(<SettingsScreen />);
+
+    expect(getByTestId('settings-app-lock-timeout')).toBeTruthy();
+    expect(getByTestId('settings-change-pin')).toBeTruthy();
+  });
+
+  it('changes the timeout', async () => {
+    useSettings({ appLockEnabled: true });
+    const { getByTestId } = await render(<SettingsScreen />);
+
+    await fireEvent.press(getByTestId('segment-300'));
+
+    expect(setAppLockTimeout).toHaveBeenCalledWith(300);
+  });
+
+  it('opens the change-PIN screen', async () => {
+    useSettings({ appLockEnabled: true });
+    const { getByTestId } = await render(<SettingsScreen />);
+
+    await fireEvent.press(getByTestId('settings-change-pin'));
+
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/security/pin', params: { mode: 'change' } });
+  });
+
+  it('turns hiding the screen contents on and off, independently of the lock', async () => {
+    const { getByTestId } = await render(<SettingsScreen />);
+
+    await fireEvent(getByTestId('settings-screen-privacy-switch'), 'valueChange', true);
+
+    expect(setScreenPrivacyEnabled).toHaveBeenCalledWith(true);
+  });
+
+  it('says that the PIN alone does not hide the recent-apps preview', async () => {
+    const { getByText } = await render(<SettingsScreen />);
+
+    expect(getByText(/PIN saja tidak menyembunyikan/)).toBeTruthy();
   });
 });
