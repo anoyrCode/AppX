@@ -22,7 +22,19 @@ export interface OnboardingSlide {
   comingSoon?: boolean;
 }
 
+/**
+ * Privacy comes first: this is a finance app, and the first thing worth telling
+ * someone is where their data lives. The "coming soon" slide stays last.
+ */
 export const ONBOARDING_SLIDES: OnboardingSlide[] = [
+  {
+    icon: 'lock-closed-outline',
+    badgeIcon: 'shield-checkmark-outline',
+    title: 'Datamu hanya ada di HP-mu',
+    // Says what is true, not that the data is "guaranteed safe": with no cloud
+    // an uninstall erases it, so the backup switch belongs in the same breath.
+    body: 'Tersimpan terenkripsi di dalam aplikasi, tanpa akun dan server. Tak ada cloud, jadi nyalakan Backup Otomatis di menu Settings agar datamu tidak hilang saat ganti HP atau aplikasi terhapus.',
+  },
   {
     icon: 'wallet-outline',
     badgeIcon: 'card-outline',
@@ -34,12 +46,6 @@ export const ONBOARDING_SLIDES: OnboardingSlide[] = [
     badgeIcon: 'trending-up-outline',
     title: 'Budget & target yang terpantau',
     body: 'Pasang batas belanja per kategori, kejar target tabungan, dan catat tagihan berulang — lengkap dengan pengingat sebelum jatuh tempo.',
-  },
-  {
-    icon: 'lock-closed-outline',
-    badgeIcon: 'shield-checkmark-outline',
-    title: 'Datamu tidak ke mana-mana',
-    body: 'Semua tersimpan terenkripsi di HP-mu sendiri. Tanpa akun, tanpa server, dan tetap jalan penuh walau sedang tidak ada internet.',
   },
   {
     icon: 'sparkles-outline',

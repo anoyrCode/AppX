@@ -8,6 +8,28 @@ describe('Onboarding', () => {
     expect(getByText(ONBOARDING_SLIDES[0].title)).toBeTruthy();
   });
 
+  it('opens with the privacy message, since that is what people are trusting the app with', async () => {
+    const { getByText } = await render(<Onboarding onDone={jest.fn()} />);
+
+    expect(getByText('Datamu hanya ada di HP-mu')).toBeTruthy();
+  });
+
+  it('points at the backup switch, because on-device storage does not survive an uninstall', () => {
+    // The honest other half of "only on your phone": with no cloud, deleting
+    // the app deletes the data unless a backup exists. Say so up front, and
+    // name the row as it is labelled in Settings.
+    expect(ONBOARDING_SLIDES[0].body).toContain('Backup Otomatis');
+  });
+
+  it('never promises absolute safety', () => {
+    // A guarantee this app cannot keep: an unlocked phone can open it, and an
+    // uninstall erases the data. Claim what is true (where the data lives and
+    // that it is encrypted), not "guaranteed".
+    for (const slide of ONBOARDING_SLIDES) {
+      expect(`${slide.title} ${slide.body}`).not.toMatch(/dijamin|jaminan|100\s*%|pasti aman/i);
+    }
+  });
+
   it('labels the last slide as coming soon so nothing reads as already available', () => {
     const last = ONBOARDING_SLIDES[ONBOARDING_SLIDES.length - 1];
 
