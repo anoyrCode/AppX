@@ -15,6 +15,7 @@ import {
 } from '@/db/schema';
 import { notifyAppSettingsChanged } from '@/features/settings/appSettingsEvents';
 import { createAppSettingsRepository } from '@/features/settings/appSettingsRepository';
+import { suppressNextRelock } from '@/features/security/appLockGuard';
 import { rescheduleAllReminders } from '@/features/settings/reminderSync';
 import type { ExportSnapshot } from './exportData';
 
@@ -169,6 +170,9 @@ export async function pickAndImportFile(
   // always read a picker's raw uri immediately otherwise (e.g. an Android
   // content:// uri from a cloud-backed provider), per expo-document-picker's
   // own documented interaction with expo-file-system.
+  // The picker is an activity of its own: leaving for it must not count as
+  // leaving the app, or the import confirmation could end up behind the PIN screen.
+  suppressNextRelock();
   const result = await DocumentPicker.getDocumentAsync({
     type: 'application/json',
     copyToCacheDirectory: true,

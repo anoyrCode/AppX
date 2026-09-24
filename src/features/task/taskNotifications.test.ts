@@ -14,6 +14,7 @@ jest.mock('expo-notifications', () => ({
 
 import { cancelTaskReminder, scheduleTaskReminder } from './taskNotifications';
 import type { Task } from './taskRepository';
+import { consumeRelockSuppression } from '../security/appLockGuard';
 
 interface ScheduledCall {
   content: { title: string; body: string };
@@ -70,6 +71,14 @@ describe('scheduleTaskReminder', () => {
   it('returns the notification id from the OS', async () => {
     const id = await scheduleTaskReminder(task({}), new Date(2026, 7, 24));
     expect(id).toBe('notif-1');
+  });
+
+  it('announces the permission prompt, so coming back from it does not lock the app', async () => {
+    consumeRelockSuppression();
+
+    await scheduleTaskReminder(task({}), new Date(2026, 7, 24));
+
+    expect(consumeRelockSuppression()).toBe(true);
   });
 });
 

@@ -10,6 +10,7 @@ jest.mock('expo-sharing', () => ({
 
 import { buildReportHtml, generateReportPdf } from './generateReportPdf';
 import type { ReportData } from './calculateReportData';
+import { consumeRelockSuppression } from '../security/appLockGuard';
 
 function reportData(overrides: Partial<ReportData> = {}): ReportData {
   return {
@@ -62,5 +63,15 @@ describe('generateReportPdf', () => {
     const printArgs = mockPrintToFileAsync.mock.calls[0][0] as { html: string };
     expect(printArgs.html).toContain('Mei 2026');
     expect(mockShareAsync).toHaveBeenCalledWith('file:///report.pdf');
+  });
+});
+
+describe('generateReportPdf and the app lock', () => {
+  it('announces the share sheet, so coming back from it does not lock the app', async () => {
+    consumeRelockSuppression();
+
+    await generateReportPdf(reportData(), 'Mei 2026', new Map());
+
+    expect(consumeRelockSuppression()).toBe(true);
   });
 });

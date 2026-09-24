@@ -1,3 +1,4 @@
+import { suppressNextRelock } from '@/features/security/appLockGuard';
 import { formatDate } from '@/lib/formatDate';
 import type { Task } from './taskRepository';
 
@@ -19,6 +20,9 @@ function loadNotifications() {
 /** Requests permission and (re)creates the Android channel — safe to call before every schedule. */
 async function ensureNotificationSetup(): Promise<void> {
   const Notifications = loadNotifications();
+  // The permission dialog is its own activity (only ever shown the first time),
+  // so leaving for it must not count as leaving the app.
+  suppressNextRelock();
   await Notifications.requestPermissionsAsync();
   await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
     name: 'Pengingat Tugas',

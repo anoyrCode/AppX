@@ -1,3 +1,4 @@
+import { suppressNextRelock } from '@/features/security/appLockGuard';
 import { formatCurrency } from '@/lib/formatCurrency';
 import type { ReportData } from './calculateReportData';
 
@@ -47,5 +48,8 @@ export async function generateReportPdf(
 
   const html = buildReportHtml(data, periodLabel, categoryById);
   const { uri } = await Print.printToFileAsync({ html });
+  // The share sheet is an activity of its own: leaving for it must not count as
+  // leaving the app.
+  suppressNextRelock();
   await Sharing.shareAsync(uri);
 }

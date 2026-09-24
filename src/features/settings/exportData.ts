@@ -1,6 +1,7 @@
 import type { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core';
 
 import { createAppSettingsRepository } from '@/features/settings/appSettingsRepository';
+import { suppressNextRelock } from '@/features/security/appLockGuard';
 import { exportFileName, pruneStaleExports } from '@/features/settings/exportCache';
 import { createBillPaymentRepository } from '@/features/bill/billPaymentRepository';
 import { createBillRepository } from '@/features/bill/billRepository';
@@ -127,5 +128,8 @@ export async function exportDataToFile(snapshot: ExportSnapshot): Promise<void> 
 
   const file = new File(Paths.cache, exportFileName());
   file.write(JSON.stringify(snapshot, null, 2));
+  // The share sheet is an activity of its own: leaving for it must not count as
+  // leaving the app, or coming back would raise the PIN screen.
+  suppressNextRelock();
   await Sharing.shareAsync(file.uri);
 }

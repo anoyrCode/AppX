@@ -25,6 +25,7 @@ import {
   selectBackupsToDelete,
   shouldRunAutoBackup,
 } from './autoBackup';
+import { consumeRelockSuppression } from '../security/appLockGuard';
 
 const URI = 'content://com.android.externalstorage.documents/tree/primary%3ABackup';
 
@@ -354,6 +355,16 @@ describe('enableAutoBackup', () => {
 
     await expect(enableAutoBackup(db)).resolves.toBe(false);
     expect(consoleError).toHaveBeenCalled();
+  });
+
+  it('announces the folder picker, so coming back from it does not lock the app', async () => {
+    const db = setup();
+    mockSaf.requestDirectoryPermissionsAsync.mockResolvedValue({ granted: false, directoryUri: '' });
+    consumeRelockSuppression();
+
+    await enableAutoBackup(db);
+
+    expect(consumeRelockSuppression()).toBe(true);
   });
 
   it('forgets both the folder and the schedule when switched off', async () => {

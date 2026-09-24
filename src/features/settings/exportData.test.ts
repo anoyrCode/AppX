@@ -37,6 +37,7 @@ import { createWalletRepository } from '../wallet/walletRepository';
 import { createCategoryRepository } from '../category/categoryRepository';
 import { createAppSettingsRepository } from './appSettingsRepository';
 import { buildExportSnapshot, exportDataToFile } from './exportData';
+import { consumeRelockSuppression } from '../security/appLockGuard';
 
 describe('buildExportSnapshot', () => {
   function setup() {
@@ -133,6 +134,14 @@ describe('exportDataToFile', () => {
     await exportDataToFile(snapshot);
 
     expect(stale.delete).toHaveBeenCalledTimes(1);
+  });
+
+  it('announces the share sheet, so coming back from it does not lock the app', async () => {
+    consumeRelockSuppression();
+
+    await exportDataToFile(snapshot);
+
+    expect(consumeRelockSuppression()).toBe(true);
   });
 });
 

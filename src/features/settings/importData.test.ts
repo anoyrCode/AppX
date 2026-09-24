@@ -38,6 +38,7 @@ import { createWalletRepository } from '../wallet/walletRepository';
 import { createAppSettingsRepository } from './appSettingsRepository';
 import { subscribeToAppSettings } from './appSettingsEvents';
 import { parseImportSnapshot, pickAndImportFile, replaceAllData } from './importData';
+import { consumeRelockSuppression } from '../security/appLockGuard';
 import type { ExportSnapshot } from './exportData';
 
 function baseSnapshot(overrides: Partial<ExportSnapshot['data']> = {}): ExportSnapshot {
@@ -279,6 +280,17 @@ describe('pickAndImportFile', () => {
 
     expect(result).toEqual({ imported: true });
     expect(db.select().from(wallets).all()).toHaveLength(1);
+  });
+
+  it('announces the document picker, so coming back from it does not lock the app', async () => {
+    const sqlite = new Database(':memory:');
+    const db = drizzle(sqlite);
+    runMigrations(db);
+    consumeRelockSuppression();
+
+    await pickAndImportFile(db);
+
+    expect(consumeRelockSuppression()).toBe(true);
   });
 });
 

@@ -1,5 +1,6 @@
 import type { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core';
 
+import { suppressNextRelock } from '../security/appLockGuard';
 import { createAppSettingsRepository } from './appSettingsRepository';
 import { buildExportSnapshot } from './exportData';
 
@@ -170,6 +171,9 @@ async function pruneOldBackups(
 export async function enableAutoBackup(db: BaseSQLiteDatabase<any, any>): Promise<boolean> {
   try {
     const saf = loadStorageAccessFramework();
+    // The folder picker is an activity of its own: leaving for it must not count
+    // as leaving the app.
+    suppressNextRelock();
     const permission = await saf.requestDirectoryPermissionsAsync();
     if (!permission.granted) {
       return false;

@@ -14,6 +14,7 @@ jest.mock('expo-notifications', () => ({
 
 import { cancelBillReminder, scheduleBillReminder } from './billNotifications';
 import type { Bill } from './billRepository';
+import { consumeRelockSuppression } from '../security/appLockGuard';
 
 interface ScheduledCall {
   content: { title: string; body: string };
@@ -71,6 +72,14 @@ describe('scheduleBillReminder', () => {
   it('returns the notification id from the OS', async () => {
     const id = await scheduleBillReminder(bill({}), new Date(2026, 7, 24));
     expect(id).toBe('notif-1');
+  });
+
+  it('announces the permission prompt, so coming back from it does not lock the app', async () => {
+    consumeRelockSuppression();
+
+    await scheduleBillReminder(bill({}), new Date(2026, 7, 24));
+
+    expect(consumeRelockSuppression()).toBe(true);
   });
 });
 
