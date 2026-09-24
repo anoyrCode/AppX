@@ -6,6 +6,10 @@ const NBSP = String.fromCharCode(160);
 const mockUseReportData = jest.fn();
 const mockGenerateReportPdf = jest.fn();
 
+jest.mock('expo-router', () => ({
+  router: { push: jest.fn(), back: jest.fn() },
+}));
+
 jest.mock('@/features/reports/useReportData', () => ({
   useReportData: (period: string, date: Date) => mockUseReportData(period, date),
 }));
@@ -45,6 +49,18 @@ describe('Reports screen', () => {
         categorySpending: [{ categoryId: 'c1', amount: 1703100, percent: 100 }],
       },
     });
+  });
+
+  it('has a header back button that returns to the previous screen', async () => {
+    // Reports is opened from Settings rather than being a tab of its own, so —
+    // like every other non-tab screen — it needs a way back.
+    const { router } = require('expo-router');
+    router.back.mockClear();
+    const { getByTestId } = await render(<ReportsScreen />);
+
+    await fireEvent.press(getByTestId('screen-header-back'));
+
+    expect(router.back).toHaveBeenCalledTimes(1);
   });
 
   it('shows the period totals and category breakdown', async () => {

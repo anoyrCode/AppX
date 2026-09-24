@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -77,7 +78,11 @@ export default function ReportsScreen() {
 
   return (
     <Screen>
-      <ScreenHeader title="Reports" subtitle="Laporan bulanan keuangan" />
+      <ScreenHeader
+        title="Reports"
+        subtitle="Laporan bulanan keuangan"
+        onBack={() => router.back()}
+      />
 
       <SegmentedControl options={PERIOD_OPTIONS} value={period} onChange={handlePeriodChange} />
 
