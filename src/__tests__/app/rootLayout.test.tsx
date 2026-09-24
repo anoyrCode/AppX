@@ -8,6 +8,11 @@ jest.mock('@/features/settings/useOnboardingGate', () => ({
   useOnboardingGate: () => mockUseOnboardingGate(),
 }));
 
+const mockPruneStaleExports = jest.fn((..._args: unknown[]) => 0);
+jest.mock('@/features/settings/exportCache', () => ({
+  pruneStaleExports: (...args: unknown[]) => mockPruneStaleExports(...args),
+}));
+
 const mockUseAutoBackup = jest.fn((..._args: unknown[]) => undefined);
 jest.mock('@/features/settings/useAutoBackup', () => ({
   useAutoBackup: (...args: unknown[]) => mockUseAutoBackup(...args),
@@ -105,5 +110,31 @@ describe('AppShell and automatic backups', () => {
     await render(<AppShell />);
 
     expect(mockUseAutoBackup).toHaveBeenCalledWith(true);
+  });
+});
+
+describe('AppShell and leftover exports', () => {
+  beforeEach(() => {
+    mockUseOnboardingGate.mockReset();
+    mockPruneStaleExports.mockClear();
+  });
+
+  it('clears old exports out of the cache when the app opens', async () => {
+    // Exports are plaintext copies of the user's data. Whatever the last
+    // session left behind is removed at launch, not only at the next export.
+    mockUseOnboardingGate.mockReturnValue({ loading: true, completed: false, complete: mockComplete });
+
+    await render(<AppShell />);
+
+    expect(mockPruneStaleExports).toHaveBeenCalledTimes(1);
+  });
+
+  it('does it once, not on every re-render', async () => {
+    mockUseOnboardingGate.mockReturnValue({ loading: false, completed: true, complete: mockComplete });
+
+    const { rerender } = await render(<AppShell />);
+    await rerender(<AppShell />);
+
+    expect(mockPruneStaleExports).toHaveBeenCalledTimes(1);
   });
 });

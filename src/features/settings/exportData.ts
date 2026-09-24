@@ -1,6 +1,7 @@
 import type { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core';
 
 import { createAppSettingsRepository } from '@/features/settings/appSettingsRepository';
+import { exportFileName, pruneStaleExports } from '@/features/settings/exportCache';
 import { createBillPaymentRepository } from '@/features/bill/billPaymentRepository';
 import { createBillRepository } from '@/features/bill/billRepository';
 import { createBudgetRepository } from '@/features/budget/budgetRepository';
@@ -121,7 +122,10 @@ export async function exportDataToFile(snapshot: ExportSnapshot): Promise<void> 
   const { File, Paths } = require('expo-file-system') as typeof import('expo-file-system');
   const Sharing = require('expo-sharing') as typeof import('expo-sharing');
 
-  const file = new File(Paths.cache, `appx-backup-${Date.now()}.json`);
+  // Exports from earlier runs are plaintext copies that nothing else removes.
+  pruneStaleExports();
+
+  const file = new File(Paths.cache, exportFileName());
   file.write(JSON.stringify(snapshot, null, 2));
   await Sharing.shareAsync(file.uri);
 }

@@ -1,4 +1,5 @@
 const mockFileWrite = jest.fn();
+const mockCacheEntries: { name: string; delete: jest.Mock }[] = [];
 const mockShareAsync = jest.fn((..._args: unknown[]) => Promise.resolve());
 let capturedFileArgs: unknown[] = [];
 
@@ -11,6 +12,11 @@ jest.mock('expo-file-system', () => ({
     }
     write(content: string) {
       mockFileWrite(content);
+    }
+  },
+  Directory: class {
+    list() {
+      return mockCacheEntries;
     }
   },
   Paths: { document: 'file:///mock/documents/', cache: 'file:///mock/cache/' },
@@ -85,27 +91,28 @@ describe('exportDataToFile', () => {
     mockFileWrite.mockClear();
     mockShareAsync.mockClear();
     capturedFileArgs = [];
+    mockCacheEntries.length = 0;
   });
 
-  it('writes the snapshot as JSON to a file under the cache directory and shares it', async () => {
-    const snapshot = {
-      version: 1 as const,
-      exportedAt: '2026-08-21T00:00:00.000Z',
-      data: {
-        wallets: [],
-        categories: [],
-        transactions: [],
-        budgets: [],
-        goals: [],
-        goalAllocations: [],
-        bills: [],
-        billPayments: [],
-        tasks: [],
-        taskCompletions: [],
-        appSettings: { id: 'singleton', theme: 'system' as const, remindersEnabled: true, onboardingCompleted: true },
-      },
-    };
+  const snapshot = {
+    version: 1 as const,
+    exportedAt: '2026-08-21T00:00:00.000Z',
+    data: {
+      wallets: [],
+      categories: [],
+      transactions: [],
+      budgets: [],
+      goals: [],
+      goalAllocations: [],
+      bills: [],
+      billPayments: [],
+      tasks: [],
+      taskCompletions: [],
+      appSettings: { id: 'singleton', theme: 'system' as const, remindersEnabled: true, onboardingCompleted: true },
+    },
+  };
 
+  it('writes the snapshot as JSON to a file under the cache directory and shares it', async () => {
     await exportDataToFile(snapshot);
 
     // The backup is plaintext financial data and only exists to be handed to
@@ -115,6 +122,17 @@ describe('exportDataToFile', () => {
     expect(mockFileWrite).toHaveBeenCalledTimes(1);
     expect(JSON.parse(mockFileWrite.mock.calls[0][0]).version).toBe(1);
     expect(mockShareAsync).toHaveBeenCalledWith('file:///mock/appx-backup.json');
+  });
+
+  it('clears out stale exports before writing a new one', async () => {
+    // Each export is plaintext financial data left in the cache; without this
+    // they pile up until the OS happens to reclaim them.
+    const stale = { name: `appx-backup-${Date.now() - 2 * 60 * 60 * 1000}.json`, delete: jest.fn() };
+    mockCacheEntries.push(stale);
+
+    await exportDataToFile(snapshot);
+
+    expect(stale.delete).toHaveBeenCalledTimes(1);
   });
 });
 

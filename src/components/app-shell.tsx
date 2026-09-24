@@ -1,5 +1,8 @@
+import { useEffect } from 'react';
+
 import AppTabs from '@/components/app-tabs';
 import { Onboarding } from '@/components/onboarding';
+import { pruneStaleExports } from '@/features/settings/exportCache';
 import { useAutoBackup } from '@/features/settings/useAutoBackup';
 import { useOnboardingGate } from '@/features/settings/useOnboardingGate';
 
@@ -19,6 +22,13 @@ export function AppShell() {
   // install has nothing worth backing up, and this sits above the navigator so
   // it is the one place that both knows and outlives every screen.
   useAutoBackup(completed);
+
+  // Exports are plaintext copies of the user's data, left in the cache after
+  // sharing. Clear out whatever an earlier session left behind rather than
+  // waiting for the next export to do it.
+  useEffect(() => {
+    pruneStaleExports();
+  }, []);
 
   if (loading) {
     // The native splash is still up at this point; rendering anything here
