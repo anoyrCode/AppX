@@ -15,11 +15,10 @@ let blocking = false;
  * recording. There is no supported way to keep one without the other.
  *
  * The native module is only touched once the setting has actually been turned
- * on. This is called on every launch, with the setting off for nearly everyone,
- * and there is nothing to lift when nothing was blocked — so nothing is loaded.
- * That matters: expo-screen-capture registers a screen-capture callback the
- * moment it is first used on Android 14+, which throws where its permission is
- * missing. A user who never enables this must not depend on that working.
+ * on: this runs on every launch, with the setting off for nearly everyone, and
+ * there is nothing to lift when nothing was blocked. That is tidiness, not
+ * protection — expo-modules-core creates every installed module at app start, so
+ * expo-screen-capture's own OnCreate runs regardless of anything decided here.
  *
  * Never throws: the native module is missing from older builds, and a privacy
  * setting that cannot be applied must not take the app down.

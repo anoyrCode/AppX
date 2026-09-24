@@ -170,8 +170,7 @@ describe('the app lock and the export cleanup on a build without their native mo
   it('does not so much as load the screen-capture module while the setting is off', async () => {
     // The module here throws the moment it is required, so a console.error would
     // mean it was touched. It runs on every launch with the setting off for nearly
-    // everyone; on Android 14+ that module registers a screen-capture callback as
-    // soon as it is first used, which is exactly what crashed startup once.
+    // everyone, and there is nothing to lift, so it should stay untouched.
     await expect(applyScreenPrivacy(false)).resolves.toBeUndefined();
     expect(errorSpy).not.toHaveBeenCalled();
   });

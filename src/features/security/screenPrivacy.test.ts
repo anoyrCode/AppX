@@ -42,11 +42,10 @@ describe('applyScreenPrivacy', () => {
   });
 
   it('never touches the native module when the setting has not been turned on', async () => {
-    // This runs on every launch, with the setting off for nearly everyone. There
-    // is nothing to lift, so there is no reason to load a native module at all —
-    // and loading this one is not free: on Android 14+ it registers a
-    // screen-capture callback the moment it is first used, which fails outright
-    // where that permission is missing.
+    // This runs on every launch, with the setting off for nearly everyone, and
+    // there is nothing to lift, so there is no reason to load a native module at
+    // all. (It is not a safeguard: expo-modules-core creates every installed
+    // module at app start, so that module's own OnCreate runs either way.)
     await applyScreenPrivacy(false);
     await applyScreenPrivacy(false);
 

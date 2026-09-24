@@ -16,15 +16,17 @@ describe('app.json Android permissions', () => {
     expect(blocked).toContain('android.permission.READ_MEDIA_IMAGES');
   });
 
-  // The opposite mistake, made once already: on Android 14+ the module registers
-  // a screen-capture callback the moment it is first loaded (its OnCreate), and
-  // Android refuses that without this permission — "Permission Denial:
-  // RegisterScreenCaptureObserver ... requires android.permission.DETECT_SCREEN_CAPTURE".
-  // The first `require` of the module threw, and with the setting off that happens
-  // on every launch. It was blocked on the strength of the manifest alone, without
-  // reading what the code does with it. It is a normal, install-time permission:
-  // no prompt, no Play declaration, and it grants no access to anything.
-  it('does NOT block DETECT_SCREEN_CAPTURE, which the module needs just to load on Android 14+', () => {
+  // The opposite mistake, made once already, and it bricked the app on-device:
+  // expo-modules-core posts MODULE_CREATE to *every* installed module when the app
+  // starts (ModuleRegistry.postOnCreate, from NativeModulesProxy.getConstants), so
+  // on Android 14+ this module's OnCreate calls registerScreenCaptureCallback on
+  // every launch whether or not JS ever touches it. Android refuses that without
+  // this permission — "Permission Denial: RegisterScreenCaptureObserver ... requires
+  // android.permission.DETECT_SCREEN_CAPTURE" — and the app never started. No JS-side
+  // change can avoid it; only the manifest. It had been blocked on the strength of the
+  // manifest alone, without reading what the module's code does with it. It is a
+  // normal, install-time permission: no prompt, no Play declaration, no access to anything.
+  it('does NOT block DETECT_SCREEN_CAPTURE, which the module needs at every app start on Android 14+', () => {
     expect(blocked).not.toContain('android.permission.DETECT_SCREEN_CAPTURE');
   });
 });
