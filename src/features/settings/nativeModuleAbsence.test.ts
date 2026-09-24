@@ -167,6 +167,15 @@ describe('the app lock and the export cleanup on a build without their native mo
     expect(errorSpy).toHaveBeenCalled();
   });
 
+  it('does not so much as load the screen-capture module while the setting is off', async () => {
+    // The module here throws the moment it is required, so a console.error would
+    // mean it was touched. It runs on every launch with the setting off for nearly
+    // everyone; on Android 14+ that module registers a screen-capture callback as
+    // soon as it is first used, which is exactly what crashed startup once.
+    await expect(applyScreenPrivacy(false)).resolves.toBeUndefined();
+    expect(errorSpy).not.toHaveBeenCalled();
+  });
+
   it('cleans up nothing, rather than throwing, when the file system module is missing', () => {
     // Runs from the app shell on every launch, so it must not be able to take the
     // app down with it.
