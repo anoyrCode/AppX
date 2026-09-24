@@ -1,4 +1,5 @@
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
 
 import { TransactionForm } from '@/components/transaction/TransactionForm';
@@ -10,6 +11,7 @@ import { useCategories } from '@/features/category/useCategories';
 import { useTransactions } from '@/features/transaction/useTransactions';
 import { useWallets } from '@/features/wallet/useWallets';
 import { useTheme } from '@/hooks/use-theme';
+import { startOfDay } from '@/lib/formatDate';
 import type { CreateTransactionInput } from '@/features/transaction/transactionRepository';
 
 export default function AddTransactionScreen() {
@@ -18,9 +20,25 @@ export default function AddTransactionScreen() {
   const { wallets } = useWallets();
   const { categories } = useCategories();
 
+  // This screen is a tab, and tabs stay mounted after `router.back()`, so the
+  // form's own state would still be sitting there the next time "+" is tapped —
+  // the last entry pre-filled, one tap from being recorded twice. Remounting the
+  // form (by changing its key) is the way to give it a fresh start.
+  const [saves, setSaves] = useState(0);
+  // The form also fixes "Hari ini" at the moment it mounts, so one left over
+  // from yesterday would quietly file today's entry under yesterday. Coming
+  // back on a new day starts a fresh form; the same day keeps a half-typed one.
+  const [day, setDay] = useState(() => startOfDay(new Date()).getTime());
+  useFocusEffect(
+    useCallback(() => {
+      setDay(startOfDay(new Date()).getTime());
+    }, [])
+  );
+
   const handleSubmit = async (input: CreateTransactionInput) => {
     await createTransaction(input);
     router.back();
+    setSaves((count) => count + 1);
   };
 
   if (wallets.length === 0) {
@@ -41,6 +59,7 @@ export default function AddTransactionScreen() {
     <Screen>
       <ScreenHeader title="Catat Transaksi" subtitle="Pemasukan atau pengeluaran" />
       <TransactionForm
+        key={`${saves}:${day}`}
         wallets={wallets.map((wallet) => ({ id: wallet.id, label: wallet.name }))}
         categories={categories.map((category) => ({
           id: category.id,
