@@ -22,6 +22,12 @@ jest.mock('expo-notifications', () => {
 jest.mock('expo-print', () => {
   throw new Error("Cannot find native module 'ExpoPrint'");
 });
+jest.mock('expo-local-authentication', () => {
+  throw new Error("Cannot find native module 'ExpoLocalAuthentication'");
+});
+jest.mock('expo-screen-capture', () => {
+  throw new Error("Cannot find native module 'ExpoScreenCapture'");
+});
 
 let mockUuidCounter = 0;
 jest.mock('expo-crypto', () => ({
@@ -34,7 +40,10 @@ import { runMigrations } from '../../db/migrations';
 import { wallets } from '../../db/schema';
 import { generateReportPdf } from '../reports/generateReportPdf';
 import { cancelBillReminder, scheduleBillReminder } from '../bill/billNotifications';
+import { deviceHasScreenLock, verifyDeviceOwner } from '../security/deviceAuth';
+import { applyScreenPrivacy } from '../security/screenPrivacy';
 import { runAutoBackupIfDue } from './autoBackup';
+import { pruneStaleExports } from './exportCache';
 import { buildExportSnapshot } from './exportData';
 import { createAppSettingsRepository } from './appSettingsRepository';
 import { parseImportSnapshot, replaceAllData } from './importData';
@@ -128,5 +137,40 @@ describe('auto-backup on a build without Storage Access Framework', () => {
     expect(consoleError).toHaveBeenCalled();
 
     consoleError.mockRestore();
+  });
+});
+
+describe('the app lock and the export cleanup on a build without their native modules', () => {
+  // Each of these asserts that console.error ran as well as that nothing threw:
+  // that is what proves the missing module really was hit and handled, rather
+  // than the function happening to return the same value with or without it.
+  let errorSpy: jest.SpyInstance;
+  beforeEach(() => {
+    errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+  });
+  afterEach(() => {
+    errorSpy.mockRestore();
+  });
+
+  it('reports that there is no usable screen lock, rather than throwing', async () => {
+    await expect(deviceHasScreenLock()).resolves.toBe(false);
+    expect(errorSpy).toHaveBeenCalled();
+  });
+
+  it('cannot verify the owner, rather than throwing', async () => {
+    await expect(verifyDeviceOwner('Verifikasi')).resolves.toBe(false);
+    expect(errorSpy).toHaveBeenCalled();
+  });
+
+  it('carries on without the screen privacy block, rather than throwing', async () => {
+    await expect(applyScreenPrivacy(true)).resolves.toBeUndefined();
+    expect(errorSpy).toHaveBeenCalled();
+  });
+
+  it('cleans up nothing, rather than throwing, when the file system module is missing', () => {
+    // Runs from the app shell on every launch, so it must not be able to take the
+    // app down with it.
+    expect(pruneStaleExports()).toBe(0);
+    expect(errorSpy).toHaveBeenCalled();
   });
 });

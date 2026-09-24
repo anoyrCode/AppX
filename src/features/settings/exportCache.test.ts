@@ -101,21 +101,6 @@ describe('pruneStaleExports', () => {
     expect(other.delete).toHaveBeenCalledTimes(1);
     expect(removed).toBe(1);
   });
-
-  it('never throws when the file system module is unavailable', () => {
-    // A build that lacks the native module throws on require; this runs on
-    // every launch, so it must not be able to take the app down with it.
-    let removed = -1;
-    jest.isolateModules(() => {
-      jest.doMock('expo-file-system', () => {
-        throw new Error('native module missing');
-      });
-      const { pruneStaleExports: isolated } = require('./exportCache');
-      removed = isolated(NOW);
-    });
-
-    expect(removed).toBe(0);
-  });
 });
 
 describe('exportFileName', () => {
