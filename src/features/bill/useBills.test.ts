@@ -198,3 +198,80 @@ describe('useBills', () => {
     expect(result.current.progress[0].bill.amount).toBe(25000);
   });
 });
+
+describe('useBills when the reminder system fails', () => {
+  // The bill (or its payment) is the user's real data; the reminder is a
+  // convenience. Reminder trouble must never abort the write around it —
+  // otherwise the row is saved, the screen reports nothing, and the user taps
+  // again: a duplicate bill, or a bill paid twice.
+  let errorSpy: jest.SpyInstance;
+
+  beforeEach(() => {
+    mockUuidCounter = 0;
+    mockNotificationCounter = 0;
+    mockScheduleNotificationAsync.mockClear();
+    mockCancelScheduledNotificationAsync.mockClear();
+    const sqlite = new Database(':memory:');
+    mockDb = drizzle(sqlite);
+    runMigrations(mockDb);
+    errorSpy = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    errorSpy.mockRestore();
+  });
+
+  const monthlyBill = {
+    name: 'Internet Indihome',
+    amount: 300000,
+    dueDate: new Date(2026, 8, 24),
+    recurrence: 'monthly' as const,
+    recurrenceEndDate: null,
+    maxPayments: null,
+  };
+
+  it('still saves a new bill when its reminder cannot be scheduled', async () => {
+    const { result } = await renderHook(() => useBills());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    mockScheduleNotificationAsync.mockRejectedValueOnce(new Error('alarm refused'));
+
+    await act(async () => {
+      await result.current.createBill(monthlyBill);
+    });
+
+    expect(result.current.progress).toHaveLength(1);
+    expect(result.current.progress[0].bill.notificationId).toBeNull();
+  });
+
+  it('records a payment exactly once even if rescheduling then fails', async () => {
+    const { result } = await renderHook(() => useBills());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    await act(async () => {
+      await result.current.createBill(monthlyBill);
+    });
+    const id = result.current.progress[0].bill.id;
+    mockScheduleNotificationAsync.mockRejectedValueOnce(new Error('alarm refused'));
+
+    await act(async () => {
+      await result.current.markPaid(id);
+    });
+
+    expect(result.current.progress[0].paymentsCount).toBe(1);
+  });
+
+  it('still removes a bill when cancelling its reminder fails', async () => {
+    const { result } = await renderHook(() => useBills());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    await act(async () => {
+      await result.current.createBill(monthlyBill);
+    });
+    const id = result.current.progress[0].bill.id;
+    mockCancelScheduledNotificationAsync.mockRejectedValueOnce(new Error('already gone'));
+
+    await act(async () => {
+      await result.current.removeBill(id);
+    });
+
+    expect(result.current.progress).toHaveLength(0);
+  });
+});

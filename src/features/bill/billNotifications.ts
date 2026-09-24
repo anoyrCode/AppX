@@ -27,24 +27,42 @@ async function ensureNotificationSetup(): Promise<void> {
   });
 }
 
-/** Schedules a local reminder for 09:00 the day before dueDate. Returns the OS notification id. */
-export async function scheduleBillReminder(bill: Bill, dueDate: Date): Promise<string> {
-  await ensureNotificationSetup();
-  const Notifications = loadNotifications();
+/**
+ * Schedules a local reminder for 09:00 the day before dueDate. Returns the OS
+ * notification id, or null when no reminder could be set.
+ *
+ * Never throws: a reminder is a convenience layered on the bill, and callers
+ * run this right after the bill or its payment has already been written. A
+ * throw here would abort them halfway — the row saved, the screen silent, and
+ * the user tapping again to create a duplicate or pay the bill twice.
+ */
+export async function scheduleBillReminder(bill: Bill, dueDate: Date): Promise<string | null> {
+  try {
+    await ensureNotificationSetup();
+    const Notifications = loadNotifications();
 
-  const trigger = new Date(dueDate);
-  trigger.setDate(trigger.getDate() - 1);
-  trigger.setHours(9, 0, 0, 0);
+    const trigger = new Date(dueDate);
+    trigger.setDate(trigger.getDate() - 1);
+    trigger.setHours(9, 0, 0, 0);
 
-  return Notifications.scheduleNotificationAsync({
-    content: {
-      title: `Tagihan ${bill.name} jatuh tempo besok`,
-      body: `${formatCurrency(bill.amount)} jatuh tempo ${formatDate(dueDate)}`,
-    },
-    trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: trigger },
-  });
+    return await Notifications.scheduleNotificationAsync({
+      content: {
+        title: `Tagihan ${bill.name} jatuh tempo besok`,
+        body: `${formatCurrency(bill.amount)} jatuh tempo ${formatDate(dueDate)}`,
+      },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: trigger },
+    });
+  } catch (error) {
+    console.error('scheduleBillReminder: could not schedule the reminder', error);
+    return null;
+  }
 }
 
+/** Never throws, for the same reason as scheduling: cancelling must not block deleting or paying. */
 export async function cancelBillReminder(notificationId: string): Promise<void> {
-  await loadNotifications().cancelScheduledNotificationAsync(notificationId);
+  try {
+    await loadNotifications().cancelScheduledNotificationAsync(notificationId);
+  } catch (error) {
+    console.error('cancelBillReminder: could not cancel the reminder', error);
+  }
 }

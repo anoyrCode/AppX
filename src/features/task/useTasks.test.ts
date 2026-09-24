@@ -195,3 +195,80 @@ describe('useTasks', () => {
     expect(result.current.progress[0].task.priority).toBe('high');
   });
 });
+
+describe('useTasks when the reminder system fails', () => {
+  // The task (or its completion) is the user's real data; the reminder is a
+  // convenience. Reminder trouble must never abort the write around it —
+  // otherwise the row is saved, the screen reports nothing, and the user taps
+  // again: a duplicate task, or a task completed twice.
+  let errorSpy: jest.SpyInstance;
+
+  beforeEach(() => {
+    mockUuidCounter = 0;
+    mockNotificationCounter = 0;
+    mockScheduleNotificationAsync.mockClear();
+    mockCancelScheduledNotificationAsync.mockClear();
+    const sqlite = new Database(':memory:');
+    mockDb = drizzle(sqlite);
+    runMigrations(mockDb);
+    errorSpy = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    errorSpy.mockRestore();
+  });
+
+  const dailyTask = {
+    title: 'Catat pengeluaran',
+    dueDate: new Date(2026, 8, 24),
+    priority: 'medium' as const,
+    recurrence: 'daily' as const,
+    recurrenceEndDate: null,
+    maxOccurrences: null,
+  };
+
+  it('still saves a new task when its reminder cannot be scheduled', async () => {
+    const { result } = await renderHook(() => useTasks());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    mockScheduleNotificationAsync.mockRejectedValueOnce(new Error('alarm refused'));
+
+    await act(async () => {
+      await result.current.createTask(dailyTask);
+    });
+
+    expect(result.current.progress).toHaveLength(1);
+    expect(result.current.progress[0].task.notificationId).toBeNull();
+  });
+
+  it('records a completion exactly once even if rescheduling then fails', async () => {
+    const { result } = await renderHook(() => useTasks());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    await act(async () => {
+      await result.current.createTask(dailyTask);
+    });
+    const id = result.current.progress[0].task.id;
+    mockScheduleNotificationAsync.mockRejectedValueOnce(new Error('alarm refused'));
+
+    await act(async () => {
+      await result.current.markComplete(id);
+    });
+
+    expect(result.current.progress[0].completionsCount).toBe(1);
+  });
+
+  it('still removes a task when cancelling its reminder fails', async () => {
+    const { result } = await renderHook(() => useTasks());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    await act(async () => {
+      await result.current.createTask(dailyTask);
+    });
+    const id = result.current.progress[0].task.id;
+    mockCancelScheduledNotificationAsync.mockRejectedValueOnce(new Error('already gone'));
+
+    await act(async () => {
+      await result.current.removeTask(id);
+    });
+
+    expect(result.current.progress).toHaveLength(0);
+  });
+});

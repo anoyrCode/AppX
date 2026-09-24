@@ -79,3 +79,40 @@ describe('cancelTaskReminder', () => {
     expect(mockCancelScheduledNotificationAsync).toHaveBeenCalledWith('notif-1');
   });
 });
+
+describe('when the notification system fails', () => {
+  // A reminder is a convenience layered on top of the task; if the OS refuses
+  // it (module missing, permission machinery erroring), that must not surface
+  // as a failure of whatever the user was actually doing.
+  let errorSpy: jest.SpyInstance;
+
+  beforeEach(() => {
+    mockRequestPermissionsAsync.mockClear();
+    mockScheduleNotificationAsync.mockClear();
+    mockCancelScheduledNotificationAsync.mockClear();
+    errorSpy = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    errorSpy.mockRestore();
+  });
+
+  it('resolves null rather than throwing when scheduling fails', async () => {
+    mockScheduleNotificationAsync.mockRejectedValueOnce(new Error('alarm refused'));
+
+    await expect(scheduleTaskReminder(task({}), new Date(2026, 7, 24))).resolves.toBeNull();
+  });
+
+  it('resolves null rather than throwing when permission setup fails', async () => {
+    mockRequestPermissionsAsync.mockRejectedValueOnce(new Error('no permission service'));
+
+    await expect(scheduleTaskReminder(task({}), new Date(2026, 7, 24))).resolves.toBeNull();
+    expect(mockScheduleNotificationAsync).not.toHaveBeenCalled();
+  });
+
+  it('resolves rather than throwing when cancelling fails', async () => {
+    mockCancelScheduledNotificationAsync.mockRejectedValueOnce(new Error('already gone'));
+
+    await expect(cancelTaskReminder('notif-1')).resolves.toBeUndefined();
+  });
+});

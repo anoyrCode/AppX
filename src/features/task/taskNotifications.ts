@@ -26,24 +26,42 @@ async function ensureNotificationSetup(): Promise<void> {
   });
 }
 
-/** Schedules a local reminder for 09:00 the day before dueDate. Returns the OS notification id. */
-export async function scheduleTaskReminder(task: Task, dueDate: Date): Promise<string> {
-  await ensureNotificationSetup();
-  const Notifications = loadNotifications();
+/**
+ * Schedules a local reminder for 09:00 the day before dueDate. Returns the OS
+ * notification id, or null when no reminder could be set.
+ *
+ * Never throws: a reminder is a convenience layered on the task, and callers
+ * run this right after the task or its completion has already been written. A
+ * throw here would abort them halfway — the row saved, the screen silent, and
+ * the user tapping again to create a duplicate or complete the task twice.
+ */
+export async function scheduleTaskReminder(task: Task, dueDate: Date): Promise<string | null> {
+  try {
+    await ensureNotificationSetup();
+    const Notifications = loadNotifications();
 
-  const trigger = new Date(dueDate);
-  trigger.setDate(trigger.getDate() - 1);
-  trigger.setHours(9, 0, 0, 0);
+    const trigger = new Date(dueDate);
+    trigger.setDate(trigger.getDate() - 1);
+    trigger.setHours(9, 0, 0, 0);
 
-  return Notifications.scheduleNotificationAsync({
-    content: {
-      title: `Tugas "${task.title}" jatuh tempo besok`,
-      body: `Jatuh tempo ${formatDate(dueDate)}`,
-    },
-    trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: trigger },
-  });
+    return await Notifications.scheduleNotificationAsync({
+      content: {
+        title: `Tugas "${task.title}" jatuh tempo besok`,
+        body: `Jatuh tempo ${formatDate(dueDate)}`,
+      },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: trigger },
+    });
+  } catch (error) {
+    console.error('scheduleTaskReminder: could not schedule the reminder', error);
+    return null;
+  }
 }
 
+/** Never throws, for the same reason as scheduling: cancelling must not block deleting or completing. */
 export async function cancelTaskReminder(notificationId: string): Promise<void> {
-  await loadNotifications().cancelScheduledNotificationAsync(notificationId);
+  try {
+    await loadNotifications().cancelScheduledNotificationAsync(notificationId);
+  } catch (error) {
+    console.error('cancelTaskReminder: could not cancel the reminder', error);
+  }
 }
