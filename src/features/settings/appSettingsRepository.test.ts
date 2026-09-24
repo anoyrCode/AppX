@@ -115,3 +115,61 @@ describe('appSettingsRepository', () => {
     expect(settings.lastBackupAt).toBeNull();
   });
 });
+
+describe('the app lock settings', () => {
+  function setup() {
+    const sqlite = new Database(':memory:');
+    const db = drizzle(sqlite);
+    runMigrations(db);
+    return { sqlite, db };
+  }
+
+  it('starts with the lock and the screen privacy switch off, and a one-minute timeout', async () => {
+    const { db } = setup();
+
+    const settings = await createAppSettingsRepository(db).get();
+
+    expect(settings.appLockEnabled).toBe(false);
+    expect(settings.appLockTimeoutSeconds).toBe(60);
+    expect(settings.screenPrivacyEnabled).toBe(false);
+  });
+
+  it('stores and returns each of them', async () => {
+    const { db } = setup();
+    const repo = createAppSettingsRepository(db);
+
+    await repo.update({ appLockEnabled: true, appLockTimeoutSeconds: 300, screenPrivacyEnabled: true });
+
+    expect(await repo.get()).toMatchObject({
+      appLockEnabled: true,
+      appLockTimeoutSeconds: 300,
+      screenPrivacyEnabled: true,
+    });
+  });
+
+  it('adds the columns to a database that already had an app_settings table', async () => {
+    // An install that predates the app lock: the CREATE TABLE is skipped because
+    // the table exists, so only COLUMN_ADDITIONS can bring the columns in.
+    const sqlite = new Database(':memory:');
+    sqlite.exec(`CREATE TABLE app_settings (
+      id TEXT PRIMARY KEY,
+      theme TEXT NOT NULL,
+      reminders_enabled INTEGER NOT NULL,
+      onboarding_completed INTEGER NOT NULL DEFAULT 0,
+      auto_backup_uri TEXT,
+      last_backup_at INTEGER
+    )`);
+    sqlite.exec(`INSERT INTO app_settings (id, theme, reminders_enabled) VALUES ('singleton', 'dark', 1)`);
+    const db = drizzle(sqlite);
+
+    runMigrations(db);
+    runMigrations(db); // a second launch must not throw on the now-present columns
+
+    expect(await createAppSettingsRepository(db).get()).toMatchObject({
+      theme: 'dark',
+      appLockEnabled: false,
+      appLockTimeoutSeconds: 60,
+      screenPrivacyEnabled: false,
+    });
+  });
+});

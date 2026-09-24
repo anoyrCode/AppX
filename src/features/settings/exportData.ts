@@ -32,8 +32,18 @@ import type { AppSettingsRow } from '@/features/settings/appSettingsRepository';
  * a SAF grant belongs to one install on one device, so it would be useless
  * anywhere else — and it names where the user keeps their finances, which has
  * no business travelling inside a file they hand around.
+ *
+ * The app lock settings are left out for the same reason: they describe how this
+ * phone's lock behaves, and the PIN they refer to never leaves its SecureStore.
  */
-export type ExportedAppSettings = Omit<AppSettingsRow, 'autoBackupUri' | 'lastBackupAt'>;
+export type ExportedAppSettings = Omit<
+  AppSettingsRow,
+  | 'autoBackupUri'
+  | 'lastBackupAt'
+  | 'appLockEnabled'
+  | 'appLockTimeoutSeconds'
+  | 'screenPrivacyEnabled'
+>;
 
 export interface ExportSnapshot {
   version: 1;
@@ -83,6 +93,9 @@ export async function buildExportSnapshot(db: BaseSQLiteDatabase<any, any>): Pro
   const {
     autoBackupUri: _autoBackupUri,
     lastBackupAt: _lastBackupAt,
+    appLockEnabled: _appLockEnabled,
+    appLockTimeoutSeconds: _appLockTimeoutSeconds,
+    screenPrivacyEnabled: _screenPrivacyEnabled,
     ...exportableSettings
   } = appSettingsRow;
 

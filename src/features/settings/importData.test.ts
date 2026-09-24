@@ -339,4 +339,42 @@ describe('replaceAllData and the backup settings of this device', () => {
 
     expect((await createAppSettingsRepository(db).get()).autoBackupUri).toBeNull();
   });
+
+  it("keeps this device's app lock settings, and never adopts the file's", async () => {
+    // A backup from another phone must not switch this phone's lock off (the PIN
+    // lives here, not in the file), nor turn it on where there is no PIN.
+    const db = setup();
+    await createAppSettingsRepository(db).update({
+      appLockEnabled: true,
+      appLockTimeoutSeconds: 300,
+      screenPrivacyEnabled: true,
+    });
+    const snapshot = baseSnapshot();
+    // Even a file that carries them (hand-edited, or from some other build) is ignored.
+    Object.assign(snapshot.data.appSettings, {
+      appLockEnabled: false,
+      appLockTimeoutSeconds: 0,
+      screenPrivacyEnabled: false,
+    });
+
+    await replaceAllData(db, snapshot);
+
+    expect(await createAppSettingsRepository(db).get()).toMatchObject({
+      appLockEnabled: true,
+      appLockTimeoutSeconds: 300,
+      screenPrivacyEnabled: true,
+    });
+  });
+
+  it('leaves the lock off on a device that never turned it on', async () => {
+    const db = setup();
+
+    await replaceAllData(db, baseSnapshot());
+
+    expect(await createAppSettingsRepository(db).get()).toMatchObject({
+      appLockEnabled: false,
+      appLockTimeoutSeconds: 60,
+      screenPrivacyEnabled: false,
+    });
+  });
 });

@@ -106,11 +106,18 @@ export async function replaceAllData(
 ): Promise<void> {
   const { data } = snapshot;
 
-  // Read before the delete below wipes the row: the auto-backup grant belongs
-  // to this install, not to the file being restored, so importing a backup
-  // must not quietly switch auto-backup off. On a device that never chose a
+  // Read before the delete below wipes the row: the auto-backup grant and the app
+  // lock settings belong to this install, not to the file being restored, so
+  // importing a backup must not quietly switch auto-backup or the lock off (the
+  // PIN is in this phone's SecureStore, not in the file). On a device that never chose a
   // folder these are already null, which is the right answer there too.
-  const { autoBackupUri, lastBackupAt } = await createAppSettingsRepository(db).get();
+  const {
+    autoBackupUri,
+    lastBackupAt,
+    appLockEnabled,
+    appLockTimeoutSeconds,
+    screenPrivacyEnabled,
+  } = await createAppSettingsRepository(db).get();
 
   db.transaction((tx) => {
     tx.delete(taskCompletions).run();
@@ -135,7 +142,16 @@ export async function replaceAllData(
     if (data.billPayments.length > 0) tx.insert(billPayments).values(data.billPayments).run();
     if (data.tasks.length > 0) tx.insert(tasks).values(data.tasks).run();
     if (data.taskCompletions.length > 0) tx.insert(taskCompletions).values(data.taskCompletions).run();
-    tx.insert(appSettings).values({ ...data.appSettings, autoBackupUri, lastBackupAt }).run();
+    tx.insert(appSettings)
+      .values({
+        ...data.appSettings,
+        autoBackupUri,
+        lastBackupAt,
+        appLockEnabled,
+        appLockTimeoutSeconds,
+        screenPrivacyEnabled,
+      })
+      .run();
   });
 
   // The settings row was written directly above rather than through the

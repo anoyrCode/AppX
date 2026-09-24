@@ -13,6 +13,12 @@ export interface AppSettingsRow {
   /** Granted SAF backup folder, or null while auto-backup is off. */
   autoBackupUri: string | null;
   lastBackupAt: Date | null;
+  /** PIN lock on. Device-local — see exportData / importData. */
+  appLockEnabled: boolean;
+  /** 0 (right away), 60 or 300 seconds. Device-local. */
+  appLockTimeoutSeconds: number;
+  /** Hides contents from recent apps and blocks screenshots. Device-local. */
+  screenPrivacyEnabled: boolean;
 }
 
 const SINGLETON_ID = 'singleton';
@@ -23,6 +29,9 @@ const DEFAULTS: AppSettingsRow = {
   onboardingCompleted: false,
   autoBackupUri: null,
   lastBackupAt: null,
+  appLockEnabled: false,
+  appLockTimeoutSeconds: 60,
+  screenPrivacyEnabled: false,
 };
 
 export interface UpdateAppSettingsInput {
@@ -31,6 +40,9 @@ export interface UpdateAppSettingsInput {
   onboardingCompleted?: boolean;
   autoBackupUri?: string | null;
   lastBackupAt?: Date | null;
+  appLockEnabled?: boolean;
+  appLockTimeoutSeconds?: number;
+  screenPrivacyEnabled?: boolean;
 }
 
 export function createAppSettingsRepository(db: BaseSQLiteDatabase<any, any>) {

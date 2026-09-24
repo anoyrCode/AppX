@@ -169,4 +169,22 @@ describe('buildExportSnapshot and the device-local backup settings', () => {
     expect(snapshot.data.appSettings).not.toHaveProperty('lastBackupAt');
     expect(snapshot.data.appSettings.theme).toBe('system');
   });
+
+  it('leaves the app lock settings out of the snapshot', async () => {
+    // They describe this phone's lock, not the user's data. Carried into a file
+    // that gets passed around, they would switch the lock on or off somewhere
+    // that has no PIN to go with it.
+    const db = setup();
+    await createAppSettingsRepository(db).update({
+      appLockEnabled: true,
+      appLockTimeoutSeconds: 300,
+      screenPrivacyEnabled: true,
+    });
+
+    const snapshot = await buildExportSnapshot(db);
+
+    expect(snapshot.data.appSettings).not.toHaveProperty('appLockEnabled');
+    expect(snapshot.data.appSettings).not.toHaveProperty('appLockTimeoutSeconds');
+    expect(snapshot.data.appSettings).not.toHaveProperty('screenPrivacyEnabled');
+  });
 });

@@ -89,7 +89,10 @@ export const MIGRATIONS: string[] = [
     reminders_enabled INTEGER NOT NULL,
     onboarding_completed INTEGER NOT NULL DEFAULT 0,
     auto_backup_uri TEXT,
-    last_backup_at INTEGER
+    last_backup_at INTEGER,
+    app_lock_enabled INTEGER NOT NULL DEFAULT 0,
+    app_lock_timeout_seconds INTEGER NOT NULL DEFAULT 60,
+    screen_privacy_enabled INTEGER NOT NULL DEFAULT 0
   )`,
 ];
 
@@ -111,6 +114,11 @@ const COLUMN_ADDITIONS = [
   // predates the feature.
   { table: 'app_settings', column: 'auto_backup_uri', definition: 'TEXT' },
   { table: 'app_settings', column: 'last_backup_at', definition: 'INTEGER' },
+  // Device-local, like the two above: the PIN itself is in SecureStore, and these
+  // describe how this phone's lock behaves.
+  { table: 'app_settings', column: 'app_lock_enabled', definition: 'INTEGER NOT NULL DEFAULT 0' },
+  { table: 'app_settings', column: 'app_lock_timeout_seconds', definition: 'INTEGER NOT NULL DEFAULT 60' },
+  { table: 'app_settings', column: 'screen_privacy_enabled', definition: 'INTEGER NOT NULL DEFAULT 0' },
 ];
 
 export function runMigrations(db: BaseSQLiteDatabase<any, any>) {

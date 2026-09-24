@@ -127,4 +127,12 @@ export const appSettings = sqliteTable('app_settings', {
    */
   autoBackupUri: text('auto_backup_uri'),
   lastBackupAt: integer('last_backup_at', { mode: 'timestamp' }),
+  /** Whether the PIN lock is on. Device-local: the PIN lives in SecureStore on this phone. */
+  appLockEnabled: integer('app_lock_enabled', { mode: 'boolean' }).notNull().default(false),
+  /** Seconds away from the app before the PIN is asked again: 0 (right away), 60 or 300. */
+  appLockTimeoutSeconds: integer('app_lock_timeout_seconds').notNull().default(60),
+  /** Hides the contents from the recent-apps list and blocks screenshots. Device-local. */
+  screenPrivacyEnabled: integer('screen_privacy_enabled', { mode: 'boolean' })
+    .notNull()
+    .default(false),
 });
