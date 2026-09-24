@@ -6,6 +6,7 @@ import { SegmentedControl } from '@/components/ui/segmented-control';
 import { SelectField } from '@/components/ui/select-field';
 import { TextField } from '@/components/ui/text-field';
 import { Radius, Spacing } from '@/constants/theme';
+import { useSubmitGuard } from '@/hooks/use-submit-guard';
 import { useTabBarHeight } from '@/hooks/use-tab-bar-height';
 import { useTheme } from '@/hooks/use-theme';
 import { formatDate, startOfDay } from '@/lib/formatDate';
@@ -46,7 +47,7 @@ export interface TransactionFormProps {
   categories: TransactionFormCategory[];
   initialValues?: TransactionFormValues;
   submitLabel: string;
-  onSubmit: (input: CreateTransactionInput) => void;
+  onSubmit: (input: CreateTransactionInput) => void | Promise<void>;
   onDelete?: () => void;
 }
 
@@ -60,6 +61,7 @@ export function TransactionForm({
 }: TransactionFormProps) {
   const theme = useTheme();
   const tabBarHeight = useTabBarHeight();
+  const submit = useSubmitGuard();
   const [amountText, setAmountText] = useState(initialValues?.amount ?? '');
   const [type, setType] = useState<TransactionType>(initialValues?.type ?? 'expense');
   const [categoryId, setCategoryId] = useState<string | null>(initialValues?.categoryId ?? null);
@@ -101,14 +103,16 @@ export function TransactionForm({
       return;
     }
     setError(null);
-    onSubmit({
-      amount,
-      type,
-      categoryId,
-      walletId,
-      note: note.trim().length > 0 ? note.trim() : null,
-      occurredAt,
-    });
+    void submit(() =>
+      onSubmit({
+        amount,
+        type,
+        categoryId,
+        walletId,
+        note: note.trim().length > 0 ? note.trim() : null,
+        occurredAt,
+      })
+    );
   };
 
   return (

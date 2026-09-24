@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { SelectField } from '@/components/ui/select-field';
 import { TextField } from '@/components/ui/text-field';
 import { Radius, Spacing } from '@/constants/theme';
+import { useSubmitGuard } from '@/hooks/use-submit-guard';
 import { useTabBarHeight } from '@/hooks/use-tab-bar-height';
 import { useTheme } from '@/hooks/use-theme';
 import { parseAmount } from '@/lib/parseAmount';
@@ -38,13 +39,14 @@ export interface GoalFormProps {
     targetAmount: number;
     targetDate: Date | null;
     priority: GoalPriority;
-  }) => void;
+  }) => void | Promise<void>;
   onDelete?: () => void;
 }
 
 export function GoalForm({ initialValues, submitLabel, onSubmit, onDelete }: GoalFormProps) {
   const theme = useTheme();
   const tabBarHeight = useTabBarHeight();
+  const submit = useSubmitGuard();
   const [name, setName] = useState(initialValues?.name ?? '');
   const [amountText, setAmountText] = useState(initialValues?.targetAmount ?? '');
   const [targetDate, setTargetDate] = useState<Date | null>(initialValues?.targetDate ?? null);
@@ -70,7 +72,7 @@ export function GoalForm({ initialValues, submitLabel, onSubmit, onDelete }: Goa
       return;
     }
     setError(null);
-    onSubmit({ name: name.trim(), targetAmount, targetDate, priority });
+    void submit(() => onSubmit({ name: name.trim(), targetAmount, targetDate, priority }));
   };
 
   return (

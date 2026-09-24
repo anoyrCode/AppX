@@ -6,6 +6,7 @@ import { Card } from '@/components/ui/card';
 import { SelectField } from '@/components/ui/select-field';
 import { TextField } from '@/components/ui/text-field';
 import { Spacing } from '@/constants/theme';
+import { useSubmitGuard } from '@/hooks/use-submit-guard';
 import { useTabBarHeight } from '@/hooks/use-tab-bar-height';
 import { useTheme } from '@/hooks/use-theme';
 import { parseAmount } from '@/lib/parseAmount';
@@ -28,7 +29,7 @@ export interface BudgetFormProps {
   lockCategory?: boolean;
   lockedCategoryName?: string;
   submitLabel: string;
-  onSubmit: (input: { categoryId: string; amount: number }) => void;
+  onSubmit: (input: { categoryId: string; amount: number }) => void | Promise<void>;
   onDelete?: () => void;
 }
 
@@ -43,6 +44,7 @@ export function BudgetForm({
 }: BudgetFormProps) {
   const theme = useTheme();
   const tabBarHeight = useTabBarHeight();
+  const submit = useSubmitGuard();
   const [categoryId, setCategoryId] = useState<string | null>(initialValues?.categoryId ?? null);
   const [amountText, setAmountText] = useState(initialValues?.amount ?? '');
   const [error, setError] = useState<string | null>(null);
@@ -58,7 +60,7 @@ export function BudgetForm({
       return;
     }
     setError(null);
-    onSubmit({ categoryId, amount });
+    void submit(() => onSubmit({ categoryId, amount }));
   };
 
   return (

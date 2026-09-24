@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Button } from '@/components/ui/button';
 import { TextField } from '@/components/ui/text-field';
 import { Radius, Spacing } from '@/constants/theme';
+import { useSubmitGuard } from '@/hooks/use-submit-guard';
 import { useTabBarHeight } from '@/hooks/use-tab-bar-height';
 import { useTheme } from '@/hooks/use-theme';
 import { parseAmount } from '@/lib/parseAmount';
@@ -25,13 +26,14 @@ export interface WalletFormValues {
 export interface WalletFormProps {
   initialValues?: WalletFormValues;
   submitLabel: string;
-  onSubmit: (input: CreateWalletInput) => void;
+  onSubmit: (input: CreateWalletInput) => void | Promise<void>;
   onDelete?: () => void;
 }
 
 export function WalletForm({ initialValues, submitLabel, onSubmit, onDelete }: WalletFormProps) {
   const theme = useTheme();
   const tabBarHeight = useTabBarHeight();
+  const submit = useSubmitGuard();
   const [name, setName] = useState(initialValues?.name ?? '');
   const [type, setType] = useState<WalletType>(initialValues?.type ?? 'cash');
   const [balanceText, setBalanceText] = useState(initialValues?.initialBalance ?? '0');
@@ -52,7 +54,7 @@ export function WalletForm({ initialValues, submitLabel, onSubmit, onDelete }: W
     }
     setNameError(null);
     setBalanceError(null);
-    onSubmit({ name: name.trim(), type, initialBalance });
+    void submit(() => onSubmit({ name: name.trim(), type, initialBalance }));
   };
 
   return (

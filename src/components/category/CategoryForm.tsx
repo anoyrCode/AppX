@@ -7,6 +7,7 @@ import { SegmentedControl } from '@/components/ui/segmented-control';
 import { TextField } from '@/components/ui/text-field';
 import { Radius, Spacing } from '@/constants/theme';
 import { CATEGORY_COLORS, CATEGORY_ICONS, withAlpha } from '@/features/category/categoryOptions';
+import { useSubmitGuard } from '@/hooks/use-submit-guard';
 import { useTabBarHeight } from '@/hooks/use-tab-bar-height';
 import { useTheme } from '@/hooks/use-theme';
 import type { CategoryType, CreateCategoryInput } from '@/features/category/categoryRepository';
@@ -26,13 +27,14 @@ export interface CategoryFormValues {
 export interface CategoryFormProps {
   initialValues?: CategoryFormValues;
   submitLabel: string;
-  onSubmit: (input: CreateCategoryInput) => void;
+  onSubmit: (input: CreateCategoryInput) => void | Promise<void>;
   onDelete?: () => void;
 }
 
 export function CategoryForm({ initialValues, submitLabel, onSubmit, onDelete }: CategoryFormProps) {
   const theme = useTheme();
   const tabBarHeight = useTabBarHeight();
+  const submit = useSubmitGuard();
   const [name, setName] = useState(initialValues?.name ?? '');
   const [icon, setIcon] = useState(initialValues?.icon ?? CATEGORY_ICONS[0]);
   const [color, setColor] = useState(initialValues?.color ?? CATEGORY_COLORS[0]);
@@ -45,7 +47,7 @@ export function CategoryForm({ initialValues, submitLabel, onSubmit, onDelete }:
       return;
     }
     setError(null);
-    onSubmit({ name: name.trim(), icon, color, type });
+    void submit(() => onSubmit({ name: name.trim(), icon, color, type }));
   };
 
   return (

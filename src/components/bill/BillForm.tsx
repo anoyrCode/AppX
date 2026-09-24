@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { SelectField } from '@/components/ui/select-field';
 import { TextField } from '@/components/ui/text-field';
 import { Radius, Spacing } from '@/constants/theme';
+import { useSubmitGuard } from '@/hooks/use-submit-guard';
 import { useTabBarHeight } from '@/hooks/use-tab-bar-height';
 import { useTheme } from '@/hooks/use-theme';
 import { parseAmount } from '@/lib/parseAmount';
@@ -51,13 +52,14 @@ export interface BillFormProps {
     recurrence: BillRecurrence;
     recurrenceEndDate: Date | null;
     maxPayments: number | null;
-  }) => void;
+  }) => void | Promise<void>;
   onDelete?: () => void;
 }
 
 export function BillForm({ initialValues, submitLabel, onSubmit, onDelete }: BillFormProps) {
   const theme = useTheme();
   const tabBarHeight = useTabBarHeight();
+  const submit = useSubmitGuard();
   const [name, setName] = useState(initialValues?.name ?? '');
   const [amountText, setAmountText] = useState(initialValues?.amount ?? '');
   const [dueDate, setDueDate] = useState(initialValues?.dueDate ?? startOfDay(new Date()));
@@ -101,14 +103,16 @@ export function BillForm({ initialValues, submitLabel, onSubmit, onDelete }: Bil
       }
     }
     setError(null);
-    onSubmit({
-      name: name.trim(),
-      amount,
-      dueDate,
-      recurrence,
-      recurrenceEndDate: isRecurring ? recurrenceEndDate : null,
-      maxPayments,
-    });
+    void submit(() =>
+      onSubmit({
+        name: name.trim(),
+        amount,
+        dueDate,
+        recurrence,
+        recurrenceEndDate: isRecurring ? recurrenceEndDate : null,
+        maxPayments,
+      })
+    );
   };
 
   return (

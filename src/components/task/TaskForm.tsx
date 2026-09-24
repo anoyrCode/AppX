@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { SelectField } from '@/components/ui/select-field';
 import { TextField } from '@/components/ui/text-field';
 import { Radius, Spacing } from '@/constants/theme';
+import { useSubmitGuard } from '@/hooks/use-submit-guard';
 import { useTabBarHeight } from '@/hooks/use-tab-bar-height';
 import { useTheme } from '@/hooks/use-theme';
 import { addDays, addMonths, formatDate, startOfDay } from '@/lib/formatDate';
@@ -56,13 +57,14 @@ export interface TaskFormProps {
     recurrence: TaskRecurrence;
     recurrenceEndDate: Date | null;
     maxOccurrences: number | null;
-  }) => void;
+  }) => void | Promise<void>;
   onDelete?: () => void;
 }
 
 export function TaskForm({ initialValues, submitLabel, onSubmit, onDelete }: TaskFormProps) {
   const theme = useTheme();
   const tabBarHeight = useTabBarHeight();
+  const submit = useSubmitGuard();
   const [title, setTitle] = useState(initialValues?.title ?? '');
   const [dueDate, setDueDate] = useState(initialValues?.dueDate ?? startOfDay(new Date()));
   const [priority, setPriority] = useState<TaskPriority>(initialValues?.priority ?? 'medium');
@@ -101,14 +103,16 @@ export function TaskForm({ initialValues, submitLabel, onSubmit, onDelete }: Tas
       }
     }
     setError(null);
-    onSubmit({
-      title: title.trim(),
-      dueDate,
-      priority,
-      recurrence,
-      recurrenceEndDate: isRecurring ? recurrenceEndDate : null,
-      maxOccurrences,
-    });
+    void submit(() =>
+      onSubmit({
+        title: title.trim(),
+        dueDate,
+        priority,
+        recurrence,
+        recurrenceEndDate: isRecurring ? recurrenceEndDate : null,
+        maxOccurrences,
+      })
+    );
   };
 
   return (
