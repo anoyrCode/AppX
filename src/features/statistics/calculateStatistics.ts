@@ -25,6 +25,10 @@ export interface StatisticsData {
 
 const WEEKDAY_LABELS = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
 
+// Built once, like formatDate's: it is used for twelve labels on every load of
+// the Year view, and constructing an Intl formatter costs far more than reusing one.
+const MONTH_SHORT_FORMATTER = new Intl.DateTimeFormat('id-ID', { month: 'short' });
+
 /** Monday of the calendar week containing `date`, time zeroed. */
 function startOfWeek(date: Date): Date {
   const daysSinceMonday = (date.getDay() + 6) % 7;
@@ -76,7 +80,7 @@ function buildBuckets(
     return Array.from({ length: 12 }, (_, index) => {
       const monthStart = new Date(referenceDate.getFullYear(), index, 1);
       const monthEnd = new Date(referenceDate.getFullYear(), index + 1, 1);
-      const label = new Intl.DateTimeFormat('id-ID', { month: 'short' }).format(monthStart);
+      const label = MONTH_SHORT_FORMATTER.format(monthStart);
       return { label, expense: sumExpense(inRange, monthStart, monthEnd) };
     });
   }

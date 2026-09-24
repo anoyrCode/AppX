@@ -2,6 +2,7 @@ import Database from 'better-sqlite3';
 import { drizzle } from 'drizzle-orm/better-sqlite3';
 import { runMigrations } from '../../db/migrations';
 import { categories, wallets } from '../../db/schema';
+import { monthKey } from '../../lib/month';
 import { createTransactionRepository } from './transactionRepository';
 
 let mockUuidCounter = 0;
@@ -109,5 +110,125 @@ describe('transactionRepository', () => {
     const repo = setup();
 
     expect(await repo.netByWallet()).toEqual({});
+  });
+
+  describe('findByMonth', () => {
+    // Local-time constructors on purpose: monthKey() groups by the device's
+    // calendar month, so the boundaries under test must be local midnights too.
+    it('returns only the transactions inside that calendar month', async () => {
+      const repo = setup();
+      await repo.create({ ...baseInput, note: 'last-of-july', occurredAt: new Date(2026, 6, 31, 23, 59, 59) });
+      await repo.create({ ...baseInput, note: 'first-of-august', occurredAt: new Date(2026, 7, 1, 0, 0, 0) });
+      await repo.create({ ...baseInput, note: 'mid-august', occurredAt: new Date(2026, 7, 15, 12, 0, 0) });
+      await repo.create({ ...baseInput, note: 'last-of-august', occurredAt: new Date(2026, 7, 31, 23, 59, 59) });
+      await repo.create({ ...baseInput, note: 'first-of-september', occurredAt: new Date(2026, 8, 1, 0, 0, 0) });
+
+      const august = await repo.findByMonth('2026-08');
+
+      expect(august.map((t) => t.note).sort()).toEqual(
+        ['first-of-august', 'last-of-august', 'mid-august'].sort()
+      );
+    });
+
+    it('lists the month newest first, like findAll', async () => {
+      const repo = setup();
+      await repo.create({ ...baseInput, note: 'older', occurredAt: new Date(2026, 7, 2) });
+      await repo.create({ ...baseInput, note: 'newer', occurredAt: new Date(2026, 7, 20) });
+
+      const august = await repo.findByMonth('2026-08');
+
+      expect(august.map((t) => t.note)).toEqual(['newer', 'older']);
+    });
+
+    it('rolls over the year boundary for December', async () => {
+      const repo = setup();
+      await repo.create({ ...baseInput, note: 'dec', occurredAt: new Date(2026, 11, 31, 23, 59, 59) });
+      await repo.create({ ...baseInput, note: 'jan', occurredAt: new Date(2027, 0, 1, 0, 0, 0) });
+
+      const december = await repo.findByMonth('2026-12');
+
+      expect(december.map((t) => t.note)).toEqual(['dec']);
+    });
+
+    it('returns an empty list for a month with no transactions', async () => {
+      const repo = setup();
+      await repo.create({ ...baseInput, occurredAt: new Date(2026, 7, 10) });
+
+      expect(await repo.findByMonth('2026-03')).toEqual([]);
+    });
+
+    it('agrees with filtering findAll by monthKey, for every row', async () => {
+      const repo = setup();
+      for (let i = 0; i < 60; i++) {
+        await repo.create({ ...baseInput, note: `n${i}`, occurredAt: new Date(2026, 5, 1 + i * 2, i % 24, 30) });
+      }
+
+      const all = await repo.findAll();
+      for (const key of ['2026-06', '2026-07', '2026-08', '2026-09']) {
+        const expected = all.filter((t) => monthKey(t.occurredAt) === key).map((t) => t.id);
+        const actual = (await repo.findByMonth(key)).map((t) => t.id);
+        expect(actual).toEqual(expected);
+      }
+    });
+  });
+
+  it('leaves out wallets that have no transactions', async () => {
+    const repo = setup();
+    await repo.create({ ...baseInput, walletId: 'w1', type: 'income', amount: 40000 });
+
+    const net = await repo.netByWallet();
+
+    expect(net).toEqual({ w1: 40000 });
+    expect('w2' in net).toBe(false);
+  });
+
+  it('keeps a wallet whose income and expense cancel out, at zero', async () => {
+    const repo = setup();
+    await repo.create({ ...baseInput, walletId: 'w1', type: 'income', amount: 50000 });
+    await repo.create({ ...baseInput, walletId: 'w1', type: 'expense', amount: 50000 });
+
+    const net = await repo.netByWallet();
+
+    // Present with 0, not absent: callers treat a missing key as zero either
+    // way, but this pins the shape so a refactor can't change it unnoticed.
+    expect(net).toEqual({ w1: 0 });
+  });
+
+  it('goes negative when a wallet only has expenses', async () => {
+    const repo = setup();
+    await repo.create({ ...baseInput, walletId: 'w2', type: 'expense', amount: 12000 });
+    await repo.create({ ...baseInput, walletId: 'w2', type: 'expense', amount: 8000 });
+
+    expect(await repo.netByWallet()).toEqual({ w2: -20000 });
+  });
+
+  it('sums fractional amounts without dropping the decimals', async () => {
+    const repo = setup();
+    await repo.create({ ...baseInput, walletId: 'w1', type: 'income', amount: 1000.5 });
+    await repo.create({ ...baseInput, walletId: 'w1', type: 'expense', amount: 250.25 });
+
+    const net = await repo.netByWallet();
+
+    expect(net.w1).toBeCloseTo(750.25, 5);
+  });
+
+  it('nets many transactions across wallets correctly', async () => {
+    const repo = setup();
+    let expectedW1 = 0;
+    let expectedW2 = 0;
+    for (let i = 1; i <= 200; i++) {
+      const type = i % 3 === 0 ? ('income' as const) : ('expense' as const);
+      const walletId = i % 2 === 0 ? 'w1' : 'w2';
+      const amount = i * 1000;
+      const delta = type === 'income' ? amount : -amount;
+      if (walletId === 'w1') expectedW1 += delta;
+      else expectedW2 += delta;
+      await repo.create({ ...baseInput, walletId, type, amount });
+    }
+
+    const net = await repo.netByWallet();
+
+    expect(net.w1).toBe(expectedW1);
+    expect(net.w2).toBe(expectedW2);
   });
 });

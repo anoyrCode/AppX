@@ -5,6 +5,7 @@ import { renderHook, act, waitFor } from '@testing-library/react-native';
 import { runMigrations } from '../../db/migrations';
 import { categories, wallets } from '../../db/schema';
 import { createTransactionRepository } from '../transaction/transactionRepository';
+import { createBudgetRepository } from './budgetRepository';
 import { useBudgets } from './useBudgets';
 
 let mockUuidCounter = 0;
@@ -72,6 +73,42 @@ describe('useBudgets', () => {
     expect(result.current.totalBudget).toBe(100000);
     expect(result.current.totalSpent).toBe(90000);
     expect(result.current.totalRemaining).toBe(10000);
+  });
+
+  it('only counts expenses from the requested month, edges included', async () => {
+    const transactionRepo = createTransactionRepository(mockDb);
+    const base = { walletId: 'w1', categoryId: 'c1', type: 'expense' as const };
+    await transactionRepo.create({ ...base, amount: 50000, occurredAt: new Date(2026, 6, 31, 23, 59, 59) }); // July: out
+    await transactionRepo.create({ ...base, amount: 10000, occurredAt: new Date(2026, 7, 1, 0, 0, 0) }); // in
+    await transactionRepo.create({ ...base, amount: 20000, occurredAt: new Date(2026, 7, 31, 23, 59, 59) }); // in
+    await transactionRepo.create({ ...base, amount: 70000, occurredAt: new Date(2026, 8, 1, 0, 0, 0) }); // Sept: out
+    await transactionRepo.create({ ...base, type: 'income', amount: 999999, occurredAt: new Date(2026, 7, 15) }); // income: out
+    await createBudgetRepository(mockDb).create({ categoryId: 'c1', month: '2026-08', amount: 100000 });
+
+    const { result } = await renderHook(() => useBudgets('2026-08'));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    expect(result.current.progress).toHaveLength(1);
+    expect(result.current.progress[0].spent).toBe(30000);
+  });
+
+  it('recomputes progress when the month changes', async () => {
+    const transactionRepo = createTransactionRepository(mockDb);
+    const base = { walletId: 'w1', categoryId: 'c1', type: 'expense' as const };
+    await transactionRepo.create({ ...base, amount: 30000, occurredAt: new Date(2026, 7, 10) });
+    await transactionRepo.create({ ...base, amount: 70000, occurredAt: new Date(2026, 8, 10) });
+    const budgetRepo = createBudgetRepository(mockDb);
+    await budgetRepo.create({ categoryId: 'c1', month: '2026-08', amount: 100000 });
+    await budgetRepo.create({ categoryId: 'c1', month: '2026-09', amount: 100000 });
+
+    const { result, rerender } = await renderHook(({ month }: { month: string }) => useBudgets(month), {
+      initialProps: { month: '2026-08' },
+    });
+    await waitFor(() => expect(result.current.progress[0]?.spent).toBe(30000));
+
+    await rerender({ month: '2026-09' });
+
+    await waitFor(() => expect(result.current.progress[0]?.spent).toBe(70000));
   });
 
   it('refuses a second budget for the same category and month', async () => {

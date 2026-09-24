@@ -1,4 +1,4 @@
-import { desc, eq } from 'drizzle-orm';
+import { and, desc, eq, gte, lt, sql } from 'drizzle-orm';
 import type { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core';
 import * as Crypto from 'expo-crypto';
 import { transactions } from '../../db/schema';
@@ -50,6 +50,26 @@ export function createTransactionRepository(db: BaseSQLiteDatabase<any, any>) {
         .all() as Transaction[];
     },
 
+    /**
+     * Transactions inside one calendar month (`2026-08`), newest first.
+     *
+     * The bounds are local midnights, matching `monthKey()`, which groups by the
+     * device's own calendar. Callers that only need one month (budgets) use this
+     * instead of `findAll()` so the work stays bounded by that month, not by the
+     * whole history.
+     */
+    async findByMonth(month: string): Promise<Transaction[]> {
+      const [year, monthNumber] = month.split('-').map(Number);
+      const start = new Date(year, monthNumber - 1, 1);
+      const end = new Date(year, monthNumber, 1);
+      return db
+        .select()
+        .from(transactions)
+        .where(and(gte(transactions.occurredAt, start), lt(transactions.occurredAt, end)))
+        .orderBy(desc(transactions.occurredAt))
+        .all() as Transaction[];
+    },
+
     async findById(id: string): Promise<Transaction | undefined> {
       const rows = db.select().from(transactions).where(eq(transactions.id, id)).all();
       return rows[0] as Transaction | undefined;
@@ -77,12 +97,25 @@ export function createTransactionRepository(db: BaseSQLiteDatabase<any, any>) {
      * simply absent from the map — callers treat a missing key as zero.
      */
     async netByWallet(): Promise<Record<string, number>> {
-      const rows = db.select().from(transactions).all() as Transaction[];
-      return rows.reduce<Record<string, number>>((net, row) => {
-        const delta = row.type === 'income' ? row.amount : -row.amount;
-        net[row.walletId] = (net[row.walletId] ?? 0) + delta;
-        return net;
-      }, {});
+      // Summed in SQL rather than by loading every transaction: this runs on the
+      // JS thread each time a screen showing balances gains focus, and pulling
+      // (and Date-mapping) the whole table just to add it up grows with history.
+      const rows = db
+        .select({
+          walletId: transactions.walletId,
+          net: sql<number>`sum(case when ${transactions.type} = 'income' then ${transactions.amount} else -${transactions.amount} end)`.mapWith(
+            Number
+          ),
+        })
+        .from(transactions)
+        .groupBy(transactions.walletId)
+        .all() as { walletId: string; net: number }[];
+
+      const net: Record<string, number> = {};
+      for (const row of rows) {
+        net[row.walletId] = row.net;
+      }
+      return net;
     },
   };
 }

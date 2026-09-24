@@ -16,9 +16,11 @@ export function useBudgets(month: string) {
   const refresh = useCallback(async () => {
     setLoading(true);
     try {
+      // Only this month's transactions can count towards this month's budgets,
+      // so don't load the whole history to find out.
       const [monthBudgets, transactions] = await Promise.all([
         budgetRepo.findByMonth(month),
-        transactionRepo.findAll(),
+        transactionRepo.findByMonth(month),
       ]);
       setBudgets(monthBudgets);
       setProgress(calculateBudgetProgress(monthBudgets, transactions, month));

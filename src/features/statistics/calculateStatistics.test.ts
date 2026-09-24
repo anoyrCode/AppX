@@ -111,6 +111,32 @@ describe('calculateStatistics', () => {
       expect(result.buckets[11].expense).toBe(20000);
       expect(result.periodLabel).toBe('2026');
     });
+
+    it('labels each bucket with the short Indonesian month name', () => {
+      const result = calculateStatistics([], 'year', new Date(2026, 5, 1));
+
+      // Compared against the platform's own formatting rather than hard-coded
+      // strings: the exact abbreviations ("Agu" vs "Agt") depend on the ICU data.
+      const expected = Array.from({ length: 12 }, (_, month) =>
+        new Intl.DateTimeFormat('id-ID', { month: 'short' }).format(new Date(2026, month, 1))
+      );
+      expect(result.buckets.map((bucket) => bucket.label)).toEqual(expected);
+    });
+
+    it('does not build a new Intl.DateTimeFormat on every call', () => {
+      // Twelve of them per call, on the JS thread, every time Statistics loads:
+      // constructing one costs far more than reusing one (see formatCurrency's
+      // benchmark), so it belongs at module level.
+      const spy = jest.spyOn(Intl, 'DateTimeFormat');
+      try {
+        calculateStatistics([], 'year', new Date(2026, 5, 1));
+        calculateStatistics([], 'year', new Date(2026, 6, 1));
+
+        expect(spy).not.toHaveBeenCalled();
+      } finally {
+        spy.mockRestore();
+      }
+    });
   });
 
   describe('categorySpending', () => {
