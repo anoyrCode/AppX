@@ -51,10 +51,28 @@ export function useCategories() {
 
   const updateCategory = useCallback(
     async (id: string, input: Partial<CreateCategoryInput>) => {
+      // Switching expense <-> income under existing transactions or budgets
+      // would leave expense entries filed under an income category (the edit
+      // form then cannot offer it for them) and budgets tracking one. The form
+      // always sends a type, so only an actual change is checked.
+      if (input.type !== undefined) {
+        const current = await repo.findById(id);
+        if (current && current.type !== input.type) {
+          const [transactionCount, budgetCount] = await Promise.all([
+            transactionRepo.countByCategory(id),
+            budgetRepo.countByCategory(id),
+          ]);
+          if (transactionCount > 0 || budgetCount > 0) {
+            throw new Error(
+              'Tipe kategori ini tidak bisa diubah karena masih dipakai transaksi atau budget.'
+            );
+          }
+        }
+      }
       await repo.update(id, input);
       await refresh();
     },
-    [repo, refresh]
+    [repo, transactionRepo, budgetRepo, refresh]
   );
 
   const removeCategory = useCallback(

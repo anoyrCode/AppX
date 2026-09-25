@@ -57,6 +57,21 @@ describe('Edit category screen', () => {
     );
   });
 
+  it('explains a refused change and stays on the screen', async () => {
+    // The hook refuses switching the type of a category that is still in use.
+    const message = 'Tipe kategori ini tidak bisa diubah karena masih dipakai transaksi atau budget.';
+    mockUpdateCategory.mockRejectedValueOnce(new Error(message));
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+
+    const { getByTestId } = await render(<EditCategoryScreen />);
+    await fireEvent.press(getByTestId('category-form-submit'));
+
+    await waitFor(() => expect(alertSpy).toHaveBeenCalledWith('Tidak bisa disimpan', message));
+    expect(mockBack).not.toHaveBeenCalled();
+
+    alertSpy.mockRestore();
+  });
+
   it('deletes the category when confirmed', async () => {
     const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => {
       buttons?.find((button) => button.style === 'destructive')?.onPress?.();

@@ -17,8 +17,16 @@ export default function EditCategoryScreen() {
   }
 
   const handleSubmit = async (input: CreateCategoryInput) => {
-    await updateCategory(category.id, input);
-    router.back();
+    try {
+      await updateCategory(category.id, input);
+      router.back();
+    } catch (error) {
+      // Switching the type is refused while transactions or budgets use it.
+      Alert.alert(
+        'Tidak bisa disimpan',
+        error instanceof Error ? error.message : 'Kategori gagal disimpan.'
+      );
+    }
   };
 
   const handleDelete = () => {
