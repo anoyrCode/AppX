@@ -53,7 +53,13 @@ export async function scheduleTaskReminder(task: Task, dueDate: Date): Promise<s
         title: `Tugas "${task.title}" jatuh tempo besok`,
         body: `Jatuh tempo ${formatDate(dueDate)}`,
       },
-      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: trigger },
+      // Without channelId Android posts to expo's fallback channel, not the one
+      // set up above.
+      trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.DATE,
+        date: trigger,
+        channelId: CHANNEL_ID,
+      },
     });
   } catch (error) {
     console.error('scheduleTaskReminder: could not schedule the reminder', error);

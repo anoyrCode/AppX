@@ -18,7 +18,7 @@ import { consumeRelockSuppression } from '../security/appLockGuard';
 
 interface ScheduledCall {
   content: { title: string; body: string };
-  trigger: { date: Date };
+  trigger: { date: Date; channelId?: string };
 }
 
 function task(overrides: Partial<Task>): Task {
@@ -51,6 +51,15 @@ describe('scheduleTaskReminder', () => {
       'task-reminders',
       expect.objectContaining({ importance: 5 })
     );
+  });
+
+  it('posts the reminder to the channel it sets up', async () => {
+    // Without a channelId on the trigger, Android posts to expo's fallback
+    // channel, and the high-importance channel created above is never used.
+    await scheduleTaskReminder(task({}), new Date(2026, 7, 24));
+
+    const call = mockScheduleNotificationAsync.mock.calls[0][0] as ScheduledCall;
+    expect(call.trigger.channelId).toBe('task-reminders');
   });
 
   it('schedules for 09:00 the day before the due date', async () => {

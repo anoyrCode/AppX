@@ -54,7 +54,13 @@ export async function scheduleBillReminder(bill: Bill, dueDate: Date): Promise<s
         title: `Tagihan ${bill.name} jatuh tempo besok`,
         body: `${formatCurrency(bill.amount)} jatuh tempo ${formatDate(dueDate)}`,
       },
-      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: trigger },
+      // Without channelId Android posts to expo's fallback channel, not the one
+      // set up above.
+      trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.DATE,
+        date: trigger,
+        channelId: CHANNEL_ID,
+      },
     });
   } catch (error) {
     console.error('scheduleBillReminder: could not schedule the reminder', error);
