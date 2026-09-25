@@ -25,6 +25,14 @@ export interface CreateTransactionInput {
   occurredAt: Date;
 }
 
+/**
+ * Entries are filed at their day's midnight, so `occurredAt` ties for every
+ * transaction in a day, and SQLite returns a tie oldest-entered first. The
+ * entry time breaks it, so what was just recorded comes first — the Home
+ * screen's "Transaksi Terakhir" shows only the top few.
+ */
+const NEWEST_FIRST = [desc(transactions.occurredAt), desc(transactions.createdAt)];
+
 export function createTransactionRepository(db: BaseSQLiteDatabase<any, any>) {
   return {
     async create(input: CreateTransactionInput): Promise<Transaction> {
@@ -46,7 +54,7 @@ export function createTransactionRepository(db: BaseSQLiteDatabase<any, any>) {
       return db
         .select()
         .from(transactions)
-        .orderBy(desc(transactions.occurredAt))
+        .orderBy(...NEWEST_FIRST)
         .all() as Transaction[];
     },
 
@@ -66,7 +74,7 @@ export function createTransactionRepository(db: BaseSQLiteDatabase<any, any>) {
         .select()
         .from(transactions)
         .where(and(gte(transactions.occurredAt, start), lt(transactions.occurredAt, end)))
-        .orderBy(desc(transactions.occurredAt))
+        .orderBy(...NEWEST_FIRST)
         .all() as Transaction[];
     },
 

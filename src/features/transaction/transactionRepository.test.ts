@@ -65,6 +65,47 @@ describe('transactionRepository', () => {
     expect(all[1].note).toBe('Lama');
   });
 
+  describe('several transactions on the same day', () => {
+    // Every entry is filed at its day's midnight, so occurredAt alone ties for
+    // a whole day and SQLite hands the tie back oldest-entered first. The
+    // Home screen shows the first five — the one just recorded went missing
+    // as soon as a day had more than five.
+    const sameDay = new Date(2026, 7, 19);
+
+    async function enterThree(repo: ReturnType<typeof setup>) {
+      for (const [index, note] of ['Pertama', 'Kedua', 'Ketiga'].entries()) {
+        jest.setSystemTime(new Date(2026, 7, 19, 8, index * 10));
+        await repo.create({ ...baseInput, note, occurredAt: sameDay });
+      }
+    }
+
+    beforeEach(() => {
+      jest.useFakeTimers();
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    it('lists the most recently entered first', async () => {
+      const repo = setup();
+      await enterThree(repo);
+
+      const all = await repo.findAll();
+
+      expect(all.map((transaction) => transaction.note)).toEqual(['Ketiga', 'Kedua', 'Pertama']);
+    });
+
+    it('lists the most recently entered first within a month too', async () => {
+      const repo = setup();
+      await enterThree(repo);
+
+      const month = await repo.findByMonth('2026-08');
+
+      expect(month.map((transaction) => transaction.note)).toEqual(['Ketiga', 'Kedua', 'Pertama']);
+    });
+  });
+
   it('finds a transaction by id', async () => {
     const repo = setup();
     const created = await repo.create(baseInput);
