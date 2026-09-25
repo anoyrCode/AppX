@@ -40,7 +40,26 @@ describe('buildReportHtml', () => {
       new Map([['c1', { name: 'Food & Drink', color: '#1F9D55' }]])
     );
 
-    expect(html).toContain('Food & Drink');
+    expect(html).toContain('Food &amp; Drink');
+  });
+
+  it('escapes category names instead of letting them become markup', () => {
+    // Names are typed by the user or arrive in an imported backup file; the
+    // PDF is rendered by a WebView, where a name like this would load a URL.
+    const html = buildReportHtml(
+      reportData(),
+      'Mei 2026',
+      new Map([['c1', { name: '<img src="https://example.com/x.png">', color: '#1F9D55' }]])
+    );
+
+    expect(html).not.toContain('<img');
+    expect(html).toContain('&lt;img src=&quot;https://example.com/x.png&quot;&gt;');
+  });
+
+  it('does not call a yearly report monthly', () => {
+    const html = buildReportHtml(reportData({ periodLabel: '2026' }), '2026', new Map());
+
+    expect(html).not.toContain('Bulanan');
   });
 
   it('falls back to "Kategori terhapus" for a category that no longer exists', () => {

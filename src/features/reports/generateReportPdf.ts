@@ -7,6 +7,19 @@ export interface ReportCategoryInfo {
   color: string;
 }
 
+/**
+ * Category names are typed by the user or come from an imported backup file,
+ * and the PDF is rendered by a WebView — unescaped, a name is markup there.
+ */
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 export function buildReportHtml(
   data: ReportData,
   periodLabel: string,
@@ -15,13 +28,13 @@ export function buildReportHtml(
   const rows = data.categorySpending
     .map((entry) => {
       const name = categoryById.get(entry.categoryId)?.name ?? 'Kategori terhapus';
-      return `<tr><td>${name}</td><td>${formatCurrency(entry.amount)}</td><td>${entry.percent}%</td></tr>`;
+      return `<tr><td>${escapeHtml(name)}</td><td>${formatCurrency(entry.amount)}</td><td>${entry.percent}%</td></tr>`;
     })
     .join('');
 
   return `<html><body style="font-family: sans-serif; padding: 24px;">
-    <h1>AppX &mdash; Laporan Bulanan</h1>
-    <h2>${periodLabel}</h2>
+    <h1>AppX &mdash; Laporan Keuangan</h1>
+    <h2>${escapeHtml(periodLabel)}</h2>
     <p>Income: ${formatCurrency(data.income)}</p>
     <p>Expense: ${formatCurrency(data.expense)}</p>
     <p>Saving: ${formatCurrency(data.saving)}</p>
