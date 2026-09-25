@@ -85,14 +85,17 @@ describe('calculateTaskStatus', () => {
     expect(progress.status).toBe('upcoming');
   });
 
-  it('reports completed and advances the next due date for a recurring task just finished', () => {
+  // Only the cycle that was just settled is done; the next one is still
+  // owed. Reporting it as 'completed' hid the action button until it went
+  // overdue, and kept it out of the Upcoming list in between.
+  it('reports the next cycle as upcoming once a recurring task is finished', () => {
     const [progress] = calculateTaskStatus(
       [task({ dueDate: new Date(2026, 7, 1), recurrence: 'monthly' })],
       [completion({})],
       new Date(2026, 7, 15)
     );
 
-    expect(progress.status).toBe('completed');
+    expect(progress.status).toBe('upcoming');
     expect(progress.nextDueDate.getMonth()).toBe(8);
     expect(progress.recurrenceEnded).toBe(false);
   });

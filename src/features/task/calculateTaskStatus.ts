@@ -50,13 +50,15 @@ export function calculateTaskStatus(
             nextDueDate.getTime() > task.recurrenceEndDate.getTime()) ||
           (task.maxOccurrences !== null && completionsCount >= task.maxOccurrences);
 
+    // 'completed' means nothing more is due. A recurring task that has just
+    // been done still has its next occurrence ahead, so it is upcoming (or
+    // overdue) again — calling it completed would hide "Tandai Selesai" until
+    // that occurrence was late.
     const status: TaskStatus = recurrenceEnded
       ? 'completed'
       : startOfDay(nextDueDate).getTime() < startOfDay(today).getTime()
         ? 'overdue'
-        : completionsCount > 0
-          ? 'completed'
-          : 'upcoming';
+        : 'upcoming';
 
     return { task, completionsCount, nextDueDate, status, recurrenceEnded };
   });

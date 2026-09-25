@@ -50,13 +50,14 @@ export function calculateBillStatus(
             nextDueDate.getTime() > bill.recurrenceEndDate.getTime()) ||
           (bill.maxPayments !== null && paymentsCount >= bill.maxPayments);
 
+    // 'paid' means nothing more is owed. A recurring bill that has just been
+    // paid still owes its next cycle, so it is upcoming (or overdue) again —
+    // calling it paid would hide "Tandai Lunas" until that cycle was late.
     const status: BillStatus = recurrenceEnded
       ? 'paid'
       : startOfDay(nextDueDate).getTime() < startOfDay(today).getTime()
         ? 'overdue'
-        : paymentsCount > 0
-          ? 'paid'
-          : 'upcoming';
+        : 'upcoming';
 
     return { bill, paymentsCount, nextDueDate, status, recurrenceEnded };
   });

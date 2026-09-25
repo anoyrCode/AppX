@@ -85,14 +85,17 @@ describe('calculateBillStatus', () => {
     expect(progress.status).toBe('upcoming');
   });
 
-  it('reports paid and advances the next due date for a recurring bill just paid', () => {
+  // Only the cycle that was just settled is done; the next one is still
+  // owed. Reporting it as 'paid' hid the action button until it went
+  // overdue, and kept it out of the Upcoming list in between.
+  it('reports the next cycle as upcoming once a recurring bill is paid', () => {
     const [progress] = calculateBillStatus(
       [bill({ dueDate: new Date(2026, 7, 1), recurrence: 'monthly' })],
       [payment({})],
       new Date(2026, 7, 15)
     );
 
-    expect(progress.status).toBe('paid');
+    expect(progress.status).toBe('upcoming');
     expect(progress.nextDueDate.getMonth()).toBe(8);
     expect(progress.recurrenceEnded).toBe(false);
   });
