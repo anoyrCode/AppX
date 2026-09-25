@@ -4,6 +4,7 @@ import type { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core';
 import { renderHook, act, waitFor } from '@testing-library/react-native';
 import { runMigrations } from '../../db/migrations';
 import { createAppSettingsRepository } from '../settings/appSettingsRepository';
+import { addDays, startOfDay } from '@/lib/formatDate';
 import { useBills } from './useBills';
 
 let mockUuidCounter = 0;
@@ -59,7 +60,9 @@ describe('useBills', () => {
       await result.current.createBill({
         name: 'Listrik PLN',
         amount: 350000,
-        dueDate: new Date(2026, 8, 24),
+        // Relative to the real clock: a fixed date here turned this test red
+        // the day after it, once "upcoming" had become "overdue".
+        dueDate: addDays(startOfDay(new Date()), 30),
         recurrence: 'once',
         recurrenceEndDate: null,
         maxPayments: null,

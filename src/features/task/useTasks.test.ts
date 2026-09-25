@@ -4,6 +4,7 @@ import type { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core';
 import { renderHook, act, waitFor } from '@testing-library/react-native';
 import { runMigrations } from '../../db/migrations';
 import { createAppSettingsRepository } from '../settings/appSettingsRepository';
+import { addDays, startOfDay } from '@/lib/formatDate';
 import { useTasks } from './useTasks';
 
 let mockUuidCounter = 0;
@@ -56,7 +57,9 @@ describe('useTasks', () => {
     await act(async () => {
       await result.current.createTask({
         title: 'Bayar internet',
-        dueDate: new Date(2026, 8, 24),
+        // Relative to the real clock: a fixed date here turned this test red
+        // the day after it, once "upcoming" had become "overdue".
+        dueDate: addDays(startOfDay(new Date()), 30),
         priority: 'medium',
         recurrence: 'once',
         recurrenceEndDate: null,
