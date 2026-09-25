@@ -5,6 +5,7 @@ import { Screen } from '@/components/ui/screen';
 import { ScreenHeader } from '@/components/ui/screen-header';
 import { WalletForm } from '@/components/wallet/WalletForm';
 import { useWallets } from '@/features/wallet/useWallets';
+import { formatAmountInput } from '@/lib/parseAmount';
 import type { CreateWalletInput } from '@/features/wallet/walletRepository';
 
 export default function EditWalletScreen() {
@@ -51,7 +52,7 @@ export default function EditWalletScreen() {
         initialValues={{
           name: wallet.name,
           type: wallet.type,
-          initialBalance: String(wallet.initialBalance),
+          initialBalance: formatAmountInput(wallet.initialBalance),
         }}
         submitLabel="Update Wallet"
         onSubmit={handleSubmit}

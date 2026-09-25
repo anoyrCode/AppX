@@ -7,6 +7,7 @@ import { ScreenHeader } from '@/components/ui/screen-header';
 import { useCategories } from '@/features/category/useCategories';
 import { useTransactions } from '@/features/transaction/useTransactions';
 import { useWallets } from '@/features/wallet/useWallets';
+import { formatAmountInput } from '@/lib/parseAmount';
 import type { CreateTransactionInput } from '@/features/transaction/transactionRepository';
 
 export default function EditTransactionScreen() {
@@ -55,7 +56,7 @@ export default function EditTransactionScreen() {
           type: category.type,
         }))}
         initialValues={{
-          amount: String(transaction.amount),
+          amount: formatAmountInput(transaction.amount),
           type: transaction.type,
           categoryId: transaction.categoryId,
           walletId: transaction.walletId,

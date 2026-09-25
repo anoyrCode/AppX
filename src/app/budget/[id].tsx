@@ -7,6 +7,7 @@ import { ScreenHeader } from '@/components/ui/screen-header';
 import { useBudgets } from '@/features/budget/useBudgets';
 import { useCategories } from '@/features/category/useCategories';
 import { formatMonthKey, monthKey } from '@/lib/month';
+import { formatAmountInput } from '@/lib/parseAmount';
 
 export default function EditBudgetScreen() {
   const params = useLocalSearchParams<{ id: string; month?: string }>();
@@ -50,7 +51,7 @@ export default function EditBudgetScreen() {
       />
       <BudgetForm
         categories={[]}
-        initialValues={{ categoryId: item.budget.categoryId, amount: String(item.budget.amount) }}
+        initialValues={{ categoryId: item.budget.categoryId, amount: formatAmountInput(item.budget.amount) }}
         lockCategory
         lockedCategoryName={category?.name}
         submitLabel="Update Budget"

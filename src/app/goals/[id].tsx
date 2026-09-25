@@ -13,7 +13,7 @@ import { Spacing } from '@/constants/theme';
 import { useGoals } from '@/features/goal/useGoals';
 import { useSubmitGuard } from '@/hooks/use-submit-guard';
 import { useTheme } from '@/hooks/use-theme';
-import { parseAmount } from '@/lib/parseAmount';
+import { formatAmountInput, parseAmount } from '@/lib/parseAmount';
 import { formatCurrency } from '@/lib/formatCurrency';
 import type { CreateGoalInput } from '@/features/goal/goalRepository';
 
@@ -109,7 +109,7 @@ export default function EditGoalScreen() {
       <GoalForm
         initialValues={{
           name: item.goal.name,
-          targetAmount: String(item.goal.targetAmount),
+          targetAmount: formatAmountInput(item.goal.targetAmount),
           targetDate: item.goal.targetDate,
           priority: item.goal.priority,
         }}

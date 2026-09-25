@@ -66,6 +66,27 @@ describe('Edit transaction screen', () => {
     expect(getByTestId('transaction-form-amount').props.value).toBe('25000');
   });
 
+  it('keeps a fractional amount as it was when saved without touching it', async () => {
+    // The field used to be pre-filled with String(1500.5) = "1500.5", which
+    // the money parser reads as 15005.
+    const original = mockSampleTransaction.amount;
+    mockSampleTransaction.amount = 1500.5;
+    try {
+      const { getByTestId } = await render(<EditTransactionScreen />);
+
+      await fireEvent.press(getByTestId('transaction-form-submit'));
+
+      await waitFor(() =>
+        expect(mockUpdateTransaction).toHaveBeenCalledWith(
+          't1',
+          expect.objectContaining({ amount: 1500.5 })
+        )
+      );
+    } finally {
+      mockSampleTransaction.amount = original;
+    }
+  });
+
   it('updates the transaction on submit', async () => {
     const { getByTestId } = await render(<EditTransactionScreen />);
 

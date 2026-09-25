@@ -11,6 +11,7 @@ import { useBills } from '@/features/bill/useBills';
 import { useSubmitGuard } from '@/hooks/use-submit-guard';
 import { useTheme } from '@/hooks/use-theme';
 import { formatDate } from '@/lib/formatDate';
+import { formatAmountInput } from '@/lib/parseAmount';
 import type { CreateBillInput } from '@/features/bill/billRepository';
 
 export default function EditBillScreen() {
@@ -68,7 +69,7 @@ export default function EditBillScreen() {
       <BillForm
         initialValues={{
           name: item.bill.name,
-          amount: String(item.bill.amount),
+          amount: formatAmountInput(item.bill.amount),
           dueDate: item.bill.dueDate,
           recurrence: item.bill.recurrence,
           recurrenceEndDate: item.bill.recurrenceEndDate,
