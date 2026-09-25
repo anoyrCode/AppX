@@ -94,6 +94,17 @@ describe('Edit task screen', () => {
     await waitFor(() => expect(mockMarkComplete).toHaveBeenCalledWith('t1'));
   });
 
+  it('records a single completion when "Tandai Selesai" is tapped twice', async () => {
+    // A second completion advances a recurring task one more occurrence,
+    // silently skipping one the user never did.
+    const { getByTestId } = await render(<EditTaskScreen />);
+
+    await fireEvent.press(getByTestId('task-mark-complete'));
+    await fireEvent.press(getByTestId('task-mark-complete'));
+
+    await waitFor(() => expect(mockMarkComplete).toHaveBeenCalledTimes(1));
+  });
+
   it('hides the mark-complete action once the task is already completed', async () => {
     mockUseTasks.mockReturnValue({
       progress: [sampleProgress({ status: 'completed' })],

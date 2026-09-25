@@ -8,6 +8,7 @@ import { Screen } from '@/components/ui/screen';
 import { ScreenHeader } from '@/components/ui/screen-header';
 import { Spacing } from '@/constants/theme';
 import { useBills } from '@/features/bill/useBills';
+import { useSubmitGuard } from '@/hooks/use-submit-guard';
 import { useTheme } from '@/hooks/use-theme';
 import { formatDate } from '@/lib/formatDate';
 import type { CreateBillInput } from '@/features/bill/billRepository';
@@ -16,6 +17,9 @@ export default function EditBillScreen() {
   const theme = useTheme();
   const params = useLocalSearchParams<{ id: string }>();
   const { progress, updateBill, removeBill, markPaid } = useBills();
+  // A second payment would advance a recurring bill one cycle further,
+  // silently skipping one the user never paid.
+  const submitPayment = useSubmitGuard();
 
   const item = progress.find((entry) => entry.bill.id === params.id);
 
@@ -42,8 +46,8 @@ export default function EditBillScreen() {
     ]);
   };
 
-  const handleMarkPaid = async () => {
-    await markPaid(item.bill.id);
+  const handleMarkPaid = () => {
+    void submitPayment(() => markPaid(item.bill.id));
   };
 
   return (

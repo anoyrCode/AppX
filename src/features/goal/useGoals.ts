@@ -62,14 +62,12 @@ export function useGoals() {
   /** amount positif = setor, negatif = tarik. Penarikan tidak boleh melebihi saved. */
   const addAllocation = useCallback(
     async (goalId: string, amount: number) => {
-      const current = progress.find((entry) => entry.goal.id === goalId);
-      if (amount < 0 && current && Math.abs(amount) > current.saved) {
-        throw new Error('Jumlah tarik melebihi saldo tersimpan goal ini');
-      }
-      await allocationRepo.create({ goalId, amount, occurredAt: new Date() });
+      // Checked against the database, not `progress`: two withdrawals started
+      // before the screen refreshed would both pass against the same stale total.
+      await allocationRepo.createUnlessOverdrawn({ goalId, amount, occurredAt: new Date() });
       await refresh();
     },
-    [allocationRepo, progress, refresh]
+    [allocationRepo, refresh]
   );
 
   return { progress, loading, refresh, createGoal, updateGoal, removeGoal, addAllocation };

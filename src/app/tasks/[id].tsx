@@ -8,6 +8,7 @@ import { Screen } from '@/components/ui/screen';
 import { ScreenHeader } from '@/components/ui/screen-header';
 import { Spacing } from '@/constants/theme';
 import { useTasks } from '@/features/task/useTasks';
+import { useSubmitGuard } from '@/hooks/use-submit-guard';
 import { useTheme } from '@/hooks/use-theme';
 import { formatDate } from '@/lib/formatDate';
 import type { CreateTaskInput } from '@/features/task/taskRepository';
@@ -16,6 +17,9 @@ export default function EditTaskScreen() {
   const theme = useTheme();
   const params = useLocalSearchParams<{ id: string }>();
   const { progress, updateTask, removeTask, markComplete } = useTasks();
+  // A second completion would advance a recurring task one occurrence
+  // further, silently skipping one the user never did.
+  const submitCompletion = useSubmitGuard();
 
   const item = progress.find((entry) => entry.task.id === params.id);
 
@@ -42,8 +46,8 @@ export default function EditTaskScreen() {
     ]);
   };
 
-  const handleMarkComplete = async () => {
-    await markComplete(item.task.id);
+  const handleMarkComplete = () => {
+    void submitCompletion(() => markComplete(item.task.id));
   };
 
   return (

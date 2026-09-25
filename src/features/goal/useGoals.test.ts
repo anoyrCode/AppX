@@ -103,6 +103,38 @@ describe('useGoals', () => {
     expect(result.current.progress[0].saved).toBe(200000);
   });
 
+  it('refuses the second of two withdrawals that together exceed the saved amount', async () => {
+    // Both calls start before either has refreshed the screen's state, so a
+    // check against that state lets both through and the goal goes negative.
+    const { result } = await renderHook(() => useGoals());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await act(async () => {
+      await result.current.createGoal({
+        name: 'Vacation',
+        targetAmount: 1000000,
+        targetDate: null,
+        priority: 'low',
+      });
+    });
+    const goalId = result.current.progress[0].goal.id;
+    await act(async () => {
+      await result.current.addAllocation(goalId, 100000);
+    });
+
+    const { addAllocation } = result.current;
+    let outcomes: PromiseSettledResult<void>[] = [];
+    await act(async () => {
+      outcomes = await Promise.allSettled([
+        addAllocation(goalId, -60000),
+        addAllocation(goalId, -60000),
+      ]);
+    });
+
+    expect(outcomes.map((outcome) => outcome.status)).toEqual(['fulfilled', 'rejected']);
+    expect(result.current.progress[0].saved).toBe(40000);
+  });
+
   it('removes a goal', async () => {
     const { result } = await renderHook(() => useGoals());
     await waitFor(() => expect(result.current.loading).toBe(false));

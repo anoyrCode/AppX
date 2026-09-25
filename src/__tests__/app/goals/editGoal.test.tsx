@@ -1,5 +1,5 @@
 import { Alert } from 'react-native';
-import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import EditGoalScreen from '@/app/goals/[id]';
 
 const mockUpdateGoal = jest.fn();
@@ -82,6 +82,32 @@ describe('Edit goal screen', () => {
     await fireEvent.press(getByTestId('goal-allocation-submit'));
 
     await waitFor(() => expect(mockAddAllocation).toHaveBeenCalledWith('g1', 100000));
+  });
+
+  it('records a single contribution when "Setor Dana" is tapped twice', async () => {
+    // Still saving when the second tap lands, so the field has not been
+    // cleared yet and the second tap carries the same amount.
+    const pendingSaves: (() => void)[] = [];
+    mockAddAllocation.mockImplementation(
+      () => new Promise<void>((resolve) => pendingSaves.push(resolve))
+    );
+    const { getByTestId } = await render(<EditGoalScreen />);
+
+    await fireEvent.changeText(getByTestId('goal-allocation-amount'), '100000');
+    // fireEvent resolves only once the handler's own promise does, so the taps
+    // are not awaited while their save is being held open.
+    const firstTap = fireEvent.press(getByTestId('goal-allocation-submit'));
+    await waitFor(() => expect(pendingSaves).toHaveLength(1));
+    const secondTap = fireEvent.press(getByTestId('goal-allocation-submit'));
+    await Promise.race([secondTap, new Promise((resolve) => setTimeout(resolve, 50))]);
+    const calls = mockAddAllocation.mock.calls.length;
+
+    await act(async () => {
+      pendingSaves.forEach((finish) => finish());
+    });
+    await Promise.all([firstTap, secondTap]);
+
+    expect(calls).toBe(1);
   });
 
   it('withdraws from the goal as a negative amount', async () => {

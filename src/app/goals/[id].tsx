@@ -11,6 +11,7 @@ import { SegmentedControl } from '@/components/ui/segmented-control';
 import { TextField } from '@/components/ui/text-field';
 import { Spacing } from '@/constants/theme';
 import { useGoals } from '@/features/goal/useGoals';
+import { useSubmitGuard } from '@/hooks/use-submit-guard';
 import { useTheme } from '@/hooks/use-theme';
 import { parseAmount } from '@/lib/parseAmount';
 import { formatCurrency } from '@/lib/formatCurrency';
@@ -30,6 +31,9 @@ export default function EditGoalScreen() {
   const [direction, setDirection] = useState<AllocationDirection>('contribute');
   const [allocationText, setAllocationText] = useState('');
   const [allocationError, setAllocationError] = useState<string | null>(null);
+  // The field is only cleared once the save lands, so a second tap before
+  // then would record the same deposit or withdrawal again.
+  const submitAllocation = useSubmitGuard();
 
   const item = progress.find((entry) => entry.goal.id === params.id);
 
@@ -56,19 +60,21 @@ export default function EditGoalScreen() {
     ]);
   };
 
-  const handleAllocationSubmit = async () => {
+  const handleAllocationSubmit = () => {
     const amount = parseAmount(allocationText);
     if (amount === null || amount <= 0) {
       setAllocationError('Jumlah harus lebih dari 0');
       return;
     }
-    try {
-      await addAllocation(item.goal.id, direction === 'withdraw' ? -amount : amount);
-      setAllocationText('');
-      setAllocationError(null);
-    } catch (submitError) {
-      setAllocationError(submitError instanceof Error ? submitError.message : 'Gagal menyimpan');
-    }
+    void submitAllocation(async () => {
+      try {
+        await addAllocation(item.goal.id, direction === 'withdraw' ? -amount : amount);
+        setAllocationText('');
+        setAllocationError(null);
+      } catch (submitError) {
+        setAllocationError(submitError instanceof Error ? submitError.message : 'Gagal menyimpan');
+      }
+    });
   };
 
   return (

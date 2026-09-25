@@ -95,6 +95,17 @@ describe('Edit bill screen', () => {
     await waitFor(() => expect(mockMarkPaid).toHaveBeenCalledWith('b1'));
   });
 
+  it('records a single payment when "Tandai Lunas" is tapped twice', async () => {
+    // A second payment advances a recurring bill one more cycle, silently
+    // skipping a month the user never paid.
+    const { getByTestId } = await render(<EditBillScreen />);
+
+    await fireEvent.press(getByTestId('bill-mark-paid'));
+    await fireEvent.press(getByTestId('bill-mark-paid'));
+
+    await waitFor(() => expect(mockMarkPaid).toHaveBeenCalledTimes(1));
+  });
+
   it('hides the mark-paid action once the bill is already paid', async () => {
     mockUseBills.mockReturnValue({
       progress: [sampleProgress({ status: 'paid' })],
