@@ -16,7 +16,13 @@ import {
 import { notifyAppSettingsChanged } from '@/features/settings/appSettingsEvents';
 import { createAppSettingsRepository } from '@/features/settings/appSettingsRepository';
 import { suppressNextRelock } from '@/features/security/appLockGuard';
-import { rescheduleAllReminders } from '@/features/settings/reminderSync';
+import {
+  cancelAllReminders,
+  remindersAreEnabled,
+  rescheduleAllReminders,
+} from '@/features/settings/reminderSync';
+import { cancelBillReminder } from '@/features/bill/billNotifications';
+import { cancelTaskReminder } from '@/features/task/taskNotifications';
 import type { ExportSnapshot } from './exportData';
 
 const REQUIRED_TABLES = [
@@ -119,6 +125,22 @@ export async function replaceAllData(
     screenPrivacyEnabled,
   } = await createAppSettingsRepository(db).get();
 
+  // The reminders the OS is holding for the rows about to be deleted. Their ids
+  // live only on those rows, so once the delete runs nothing could cancel them,
+  // and they would go off for bills and tasks that no longer exist.
+  const withReminder = (rows: { notificationId: string | null }[]) =>
+    rows.flatMap(({ notificationId }) => (notificationId ? [notificationId] : []));
+  const replacedBillReminders = withReminder(
+    db.select({ notificationId: bills.notificationId }).from(bills).all() as {
+      notificationId: string | null;
+    }[]
+  );
+  const replacedTaskReminders = withReminder(
+    db.select({ notificationId: tasks.notificationId }).from(tasks).all() as {
+      notificationId: string | null;
+    }[]
+  );
+
   db.transaction((tx) => {
     tx.delete(taskCompletions).run();
     tx.delete(tasks).run();
@@ -159,10 +181,24 @@ export async function replaceAllData(
   // imported theme would not take effect until the next launch.
   notifyAppSettingsChanged();
 
+  // Only now that the import has committed: a failed one keeps its rows, and
+  // with them their reminders.
+  for (const notificationId of replacedBillReminders) {
+    await cancelBillReminder(notificationId);
+  }
+  for (const notificationId of replacedTaskReminders) {
+    await cancelTaskReminder(notificationId);
+  }
+
   // Imported notificationIds belong to whatever device/OS instance produced
   // the export and are meaningless here — give every still-active bill/task
-  // a fresh, real reminder on this device.
-  await rescheduleAllReminders(db);
+  // a fresh, real reminder on this device, unless the imported settings have
+  // reminders switched off, in which case those foreign ids are just cleared.
+  if (await remindersAreEnabled(db)) {
+    await rescheduleAllReminders(db);
+  } else {
+    await cancelAllReminders(db);
+  }
 }
 
 export interface ImportResult {

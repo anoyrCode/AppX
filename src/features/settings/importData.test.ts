@@ -21,11 +21,12 @@ let mockNotificationCounter = 0;
 const mockScheduleNotificationAsync = jest.fn((..._args: unknown[]) =>
   Promise.resolve(`notif-${++mockNotificationCounter}`)
 );
+const mockCancelScheduledNotificationAsync = jest.fn((..._args: unknown[]) => Promise.resolve());
 jest.mock('expo-notifications', () => ({
   requestPermissionsAsync: jest.fn(() => Promise.resolve()),
   setNotificationChannelAsync: jest.fn(() => Promise.resolve()),
   scheduleNotificationAsync: (...args: unknown[]) => mockScheduleNotificationAsync(...args),
-  cancelScheduledNotificationAsync: jest.fn(() => Promise.resolve()),
+  cancelScheduledNotificationAsync: (...args: unknown[]) => mockCancelScheduledNotificationAsync(...args),
   SchedulableTriggerInputTypes: { DATE: 'date' },
   AndroidImportance: { MAX: 5 },
 }));
@@ -33,7 +34,7 @@ jest.mock('expo-notifications', () => ({
 import Database from 'better-sqlite3';
 import { drizzle } from 'drizzle-orm/better-sqlite3';
 import { runMigrations } from '../../db/migrations';
-import { categories, transactions, wallets } from '../../db/schema';
+import { bills, categories, tasks, transactions, wallets } from '../../db/schema';
 import { createWalletRepository } from '../wallet/walletRepository';
 import { createAppSettingsRepository } from './appSettingsRepository';
 import { subscribeToAppSettings } from './appSettingsEvents';
@@ -246,6 +247,102 @@ describe('replaceAllData', () => {
     expect(settings.theme).toBe('dark');
     expect(settings.remindersEnabled).toBe(false);
     expect(settings.onboardingCompleted).toBe(false);
+  });
+});
+
+describe("replaceAllData and this device's reminders", () => {
+  function setup() {
+    const sqlite = new Database(':memory:');
+    const db = drizzle(sqlite);
+    runMigrations(db);
+    return db;
+  }
+
+  /** A bill and a task already on this phone, each with a reminder the OS is holding. */
+  function seedScheduledReminders(db: ReturnType<typeof setup>) {
+    db.insert(bills)
+      .values({
+        id: 'old-bill',
+        name: 'Tagihan lama',
+        amount: 50000,
+        dueDate: new Date(2099, 0, 10),
+        recurrence: 'once',
+        recurrenceEndDate: null,
+        maxPayments: null,
+        notificationId: 'device-bill-reminder',
+        createdAt: new Date(),
+      })
+      .run();
+    db.insert(tasks)
+      .values({
+        id: 'old-task',
+        title: 'Tugas lama',
+        dueDate: new Date(2099, 0, 10),
+        priority: 'low',
+        recurrence: 'once',
+        recurrenceEndDate: null,
+        maxOccurrences: null,
+        notificationId: 'device-task-reminder',
+        createdAt: new Date(),
+      })
+      .run();
+  }
+
+  const activeImportedBill = {
+    id: 'b1',
+    name: 'Listrik',
+    amount: 100000,
+    dueDate: new Date(2099, 0, 1),
+    recurrence: 'once' as const,
+    recurrenceEndDate: null,
+    maxPayments: null,
+    notificationId: 'id-from-the-exporting-phone',
+    createdAt: new Date(),
+  };
+
+  beforeEach(() => {
+    mockScheduleNotificationAsync.mockClear();
+    mockCancelScheduledNotificationAsync.mockClear();
+  });
+
+  it('cancels the reminders of the bills and tasks it replaces', async () => {
+    // Their rows, and with them the only record of these ids, are deleted by
+    // the import. Left scheduled, they go off for bills that no longer exist,
+    // and nothing can ever cancel them.
+    const db = setup();
+    seedScheduledReminders(db);
+
+    await replaceAllData(db, baseSnapshot());
+
+    const cancelled = mockCancelScheduledNotificationAsync.mock.calls.map(([id]) => id);
+    expect(cancelled).toEqual(
+      expect.arrayContaining(['device-bill-reminder', 'device-task-reminder'])
+    );
+  });
+
+  it("leaves this device's reminders alone when the import fails", async () => {
+    const db = setup();
+    seedScheduledReminders(db);
+    const malformed = baseSnapshot({ wallets: [{ totally: 'wrong' }] as never });
+
+    await expect(replaceAllData(db, malformed)).rejects.toThrow();
+
+    expect(mockCancelScheduledNotificationAsync).not.toHaveBeenCalled();
+  });
+
+  it('schedules nothing when the imported settings have reminders switched off', async () => {
+    const db = setup();
+    const snapshot = baseSnapshot({
+      bills: [activeImportedBill],
+      appSettings: { id: 'singleton', theme: 'system', remindersEnabled: false, onboardingCompleted: true },
+    });
+
+    await replaceAllData(db, snapshot);
+
+    expect(mockScheduleNotificationAsync).not.toHaveBeenCalled();
+    // The imported id belongs to the other phone; keeping it would have a
+    // later cancel aim at a reminder that was never set here.
+    expect(db.select().from(bills).all()[0].notificationId).toBeNull();
   });
 });
 
